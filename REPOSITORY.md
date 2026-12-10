@@ -1,37 +1,34 @@
-# Open Repository Guide
+# Repository guide
 
-This public repository contains the local application, the Cloudflare Worker
-edition, validation materials, and the technical documentation needed to
-inspect and reproduce the project.
+This is the public, inspectable source repository for **Web Readability Radar**. If you are new to the project, start with the [README](README.md): it explains which edition to use, what the scores mean, what happens to data, and how the Windows companion relates to the website.
 
-## Contents
+## Development transparency
 
-- `server.mjs`, `public/`, and `resources/`: local edition.
-- `cloudflare/`: Worker source and deployment configuration. Install its
-  dependencies before deploying; no credentials are stored in this repository.
-- `validation/`: validation reports, test pages, comparison data, and scripts.
-- `Web_Readability_Radar_technical_documentation.pdf`: technical documentation.
+The codebase, interface, tests, deployment configuration, and documentation were developed with substantial assistance from OpenAI Codex (GPT-5), under the direction and review of Sergio Navas León and Jon Andoni Duñabeitia. The authors remain responsible for the project's research claims and published versions. Read the full [transparency statement](TRANSPARENCY.md).
 
-## Local use
+## What is in this repository
 
-For the packaged local edition, download the Windows application from the
-latest GitHub release. For source use, run `launch-windows.bat` on Windows and
-install Node.js 18 or later when it is not already available.
+| Location | Purpose |
+| --- | --- |
+| `public/` | Browser user interface, browser-side calculations, reports, and static resources. |
+| `cloudflare/` | Cloudflare Worker source for the public single-page/HTML edition. |
+| `server.mjs` | Local Windows companion and complete-domain crawler. |
+| `resources/` | Spanish and English syllable resources used by the shared core. |
+| `validation/` | Tests, validation outputs, fixtures, and reproducibility instructions. |
+| `Web_Readability_Radar_technical_documentation.pdf` | Technical method, validation evidence, limitations, and references. |
 
-## Cloudflare use
+## Before you run or deploy anything
 
-From `cloudflare/`, install dependencies and deploy with Wrangler after
-authenticating to your own Cloudflare account. The deployed edition has
-platform-specific limits; document any change to those limits in a release.
+- Do not commit credentials, API tokens, Cloudflare account data, user inputs, or reports containing personal data.
+- The public fetch route requires a Turnstile token. Its public site key is expected in browser code; the validation secret is an encrypted Cloudflare Worker secret named `TURNSTILE_SECRET_KEY`, never a repository file.
+- A push to `main` updates source code in GitHub; it does **not** deploy the production website automatically. Production deployment is described in [DEPLOYMENT.md](DEPLOYMENT.md).
+- A version tag (`v*`) triggers the GitHub Actions workflow that builds and publishes the Windows download.
 
-## Privacy and security
+## Common paths
 
-Do not commit credentials, Cloudflare API tokens, account identifiers, user
-inputs, or analysis results containing personal data. The `.gitignore` file
-excludes common local and deployment artifacts.
-
-The public `/api/fetch` route requires a Cloudflare Turnstile token. Its public
-site key is intentionally present in the browser code; its validation secret is
-an encrypted Cloudflare Worker secret named `TURNSTILE_SECRET_KEY`, never a
-repository file.
-
+- **Use the product:** [readabilityradar.com](https://readabilityradar.com)
+- **Download the Windows companion:** [latest GitHub release](https://github.com/snavasleon/readabilityradar.com/releases/latest)
+- **Run from source:** install Node.js 18+, then `npm install` and `npm start`.
+- **Run checks:** `npm test`.
+- **Build a Windows executable:** `npm run build:windows`.
+- **Deploy the public Worker:** follow [cloudflare/README.md](cloudflare/README.md).

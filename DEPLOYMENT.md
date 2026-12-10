@@ -41,15 +41,23 @@ server.
 - The Worker secret `TURNSTILE_SECRET_KEY` is configured in Cloudflare only;
   it is never placed in source code or GitHub.
 
-## Remaining hardening work
+## How production is updated
 
-- Evaluate a per-IP rate-limit rule for the proxy endpoint only if the
-  Cloudflare dashboard confirms it has no charge for this zone.
-- Evaluate Bot Fight Mode with real analyses before enabling it, because it may
-  interfere with legitimate browser requests.
-- Configure automated deployment from the `main` branch after review.
-- Evaluate Browser Run as an optional, quota-limited enhancement for pages
-  whose useful text is produced only after JavaScript rendering.
+Production deployment is deliberately **manual**. A push to `main` updates the public source repository but does not publish to the live domain. From the `cloudflare/` folder, an authorised maintainer runs:
+
+```text
+npm install
+npx wrangler login
+npm run deploy
+```
+
+This distinction keeps code review and the production publish action separate. The deploy command publishes the Worker and its static assets to `readabilityradar.com`; it does not change domain DNS, the Cloudflare plan, or the Turnstile secret.
+
+## Further hardening to evaluate
+
+- Evaluate a per-IP rate-limit rule for the proxy endpoint only if the Cloudflare dashboard confirms it has no charge for this zone.
+- Evaluate Bot Fight Mode with real analyses before enabling it, because it may interfere with legitimate browser requests.
+- Evaluate Browser Run as an optional, quota-limited enhancement for pages whose useful text is produced only after JavaScript rendering.
 
 These improvements do not require a paid server. Browser Run must retain a
 clear static-HTML fallback on the Free plan.

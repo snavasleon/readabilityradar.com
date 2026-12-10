@@ -30,15 +30,26 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          name: Web Readability Radar ${{ github.ref_name }} — Windows application
+          name: Web Readability Radar ${{ github.ref_name }} — Windows full-domain edition
           body: |
-            ## Web Readability Radar for Windows
+            ## Complete-domain analysis for Windows
 
-            This portable Windows application runs complete-domain analysis on the user's own computer: sitemaps, internal links, dynamic content, and up to 10,000 candidate pages. Results appear in the website interface while the intensive work stays on the user's computer.
+            **Use this download only when you need to review a whole website.**
+            It complements the public website; it does not replace it.
 
-            Download `Web-Readability-Radar.exe`, open it, and then choose **Complete domain** at [readabilityradar.com](https://readabilityradar.com).
+            1. Download `Web-Readability-Radar.exe`.
+            2. Open it and leave its small launcher window open.
+            3. Go to [readabilityradar.com](https://readabilityradar.com), choose **Complete domain**, and continue in the same browser page.
 
-            Windows may ask you to confirm the first launch because the application is not code-signed. `SHA256SUMS.txt` is included to verify the downloaded file.
+            The companion runs the intensive work on your Windows computer:
+            sitemaps, internal links, `robots.txt`, optional dynamic-page
+            rendering, and up to 10,000 candidate pages. Results and reports
+            remain visible in the website interface.
+
+            No Node.js installation is needed. Windows may show a first-launch
+            warning because the application is not code-signed. Download only
+            from this release and use `SHA256SUMS.txt` if you need to verify
+            the file.
           files: |
             dist/Web-Readability-Radar.exe
             dist/SHA256SUMS.txt

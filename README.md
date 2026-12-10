@@ -1,127 +1,138 @@
 # Web Readability Radar
 
-**Open-source web readability analysis for Spanish and English.**
+**A transparent, reproducible readability review tool for Spanish and English web content.**
+
+[Open the web tool](https://readabilityradar.com) · [Download the Windows full-domain edition](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe) · [Read the technical documentation](Web_Readability_Radar_technical_documentation.pdf) · [Cite this software](CITATION.cff)
+
+## Transparency statement
+
+This repository was developed with substantial assistance from **OpenAI Codex (GPT-5)**. Codex authored or revised the source code, interface, tests, deployment configuration, and documentation in response to the project requirements and feedback supplied by the named authors.
+
+**Sergio Navas León** and **Jon Andoni Duñabeitia** defined the project aims, provided the domain expertise and materials, reviewed decisions and outputs, decide what is published, and remain responsible for the research claims, validation interpretation, dissemination, and use of this software. This is a plain declaration of development assistance; it is not a quality certificate or a substitute for independent review. See [TRANSPARENCY.md](TRANSPARENCY.md) for the full statement.
 
 **Authors:** Sergio Navas León and Jon Andoni Duñabeitia — CINC, Universidad Nebrija.
 
-[Open the web tool](https://readabilityradar.com) · [Download the Windows application](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe) · [Technical documentation](Web_Readability_Radar_technical_documentation.pdf) · [Cite this software](CITATION.cff) · [MIT License](LICENSE)
+---
 
-Web Readability Radar identifies complete text blocks on webpages and assesses their readability. Spanish analysis follows **Szigriszt-Pazos / INFLESZ**; English analysis uses **Flesch Reading Ease**. It is designed for transparent, reproducible accessibility and readability audits.
+## Start here
 
-The extractor respects HTML paragraph closures that browsers infer automatically,
-excludes navigation, footers, hidden regions and common consent/menu
-containers, and keeps the selected language separate from other recognised
-or unconfirmed languages. A materially mixed-language page, or a page for
-which Spanish or English cannot be confirmed, is not given one misleading
-global score under a single-language formula.
+Choose the option that matches what you want to review. The visible reports always appear in your browser.
 
-## Choose an edition
+| If you want to… | Choose… | What happens |
+| --- | --- | --- |
+| Review one public URL | **One web page** on [readabilityradar.com](https://readabilityradar.com) | The browser retrieves and analyses that single page. Nothing is installed. |
+| Review an HTML file you already have | **HTML file** on the website | The file is analysed in your browser and is not uploaded. |
+| Review a whole site | **Complete domain** and download the Windows application | The small Windows companion does the crawl on your computer; you continue using the same browser page to see the results. |
 
-### Web edition
+The public website is for **one page or one local HTML file**. It does not silently crawl a domain. A complete-domain audit uses the Windows companion so that crawling and optional browser rendering happen on the visitor's computer, not on a paid remote server.
 
-Use [readabilityradar.com](https://readabilityradar.com) to review **one web
-page** or **one local HTML file** immediately, without installing anything.
+## What the tool does — and does not do
 
-Each completed analysis offers two printable reports:
+Web Readability Radar identifies meaningful text blocks, calculates a readability score, and highlights text that may deserve editorial review.
 
-- **Brief report:** the reviewed scope, key result, up to five priorities, and
-  the limits of the result in plain language.
-- **Full report:** the calculation method, validation checks, page-level
-  results, all analysed fragments, traceability, and references.
+- **Spanish:** Szigriszt-Pazos / INFLESZ.
+- **English:** Flesch Reading Ease.
+- **Supported content languages:** Spanish and English only.
+- **Output:** an on-screen result plus a printable brief or full report.
 
-Readability scores guide text review. They are not a percentage of reader
-comprehension and do not certify accessibility or legal compliance.
+A score is a reproducible linguistic indicator, **not** a percentage of reader comprehension. It does not certify accessibility, legal compliance, plain language, or suitability for every reader. Use it to decide what to inspect, then apply editorial and accessibility judgement.
 
-Radar currently analyzes **Spanish and English only**. If a page is declared
-or detected as another language, or contains a paragraph whose language cannot
-be confirmed as Spanish or English, it is declined without a score or
-fragments. If that leaves an execution with no analyzed page, the interface
-shows a dialog instead of generating a report; otherwise, a full-domain report
-records the excluded page transparently. A Spanish-English mixed page is the
-only exception: it may be scored from the selected language alone when that
-language clearly predominates. If the visitor simply selected Spanish instead
-of English (or the reverse), the interface offers the supported alternative.
+## Use the website in three steps
 
-### Full-domain analysis
+1. Open [readabilityradar.com](https://readabilityradar.com).
+2. Select **One web page** or **HTML file**, then provide the URL or file.
+3. Select **Analyse now**, review the results, and download a report if useful.
 
-Use the [Windows application](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe) for complete-domain audits: up to **10,000 candidate pages**, sitemaps, internal links, `robots.txt`, and optional local browser rendering. It follows the applicable `robots.txt` policy, pauses a host when its policy cannot be retrieved safely, sends one top-level page request at a time, and leaves at least 750 ms between requests to the same host (or a longer declared `Crawl-delay`, provided it fits within the run's remaining time budget).
+The site checks whether the content is Spanish or English before scoring it. If the page is in another language, or its paragraphs cannot be confidently classified, it does not create a misleading Spanish or English score. A dialog explains why. A Spanish-English page can be analysed only when the selected language clearly predominates; only paragraphs in that language are included.
 
-The web edition calculates results in the visitor's browser. It does not store submitted URLs, page text, reports, or results. Complete-domain analysis uses the Windows application and keeps the intensive work on the visitor's computer.
+## Use the Windows full-domain edition
 
-## Calculation consistency and evidence
+The Windows download is optional. It adds capacity; it does not open a second version of the product that you need to learn.
 
-Both editions use the same browser-safe calculation core for HTML extraction,
-language detection, tokenisation, syllable counts, readability scores, and
-stable report identifiers. The validation evidence records a SHA-256
-fingerprint of that core **and** of the exact language-specific syllable
-dictionary used in each calculation. The interface marks a validation result
-as out of date if that fingerprint does not match the installed edition.
-
-The English Microsoft Word comparison is reported on the common 0–100 Flesch
-Reading Ease scale. Raw, unbounded diagnostic values remain in the technical
-validation files only; they are not presented as the user-facing agreement
-measure.
-
-## Use the Windows application
-
-1. [Download Web Readability Radar for Windows](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe).
+1. Download [Web Readability Radar for Windows](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe).
 2. Open `Web-Readability-Radar.exe` and leave its small launcher window open.
-3. Open [readabilityradar.com](https://readabilityradar.com) and choose **Complete domain**.
-4. The browser asks once for permission to connect only to the local application on the same computer. Allow it to start the full analysis.
+3. Return to [readabilityradar.com](https://readabilityradar.com), select **Complete domain**, and enter the site address.
+4. Approve the browser's one-time request to connect to the local application on the same computer, if shown.
 
-No Node.js installation is required. The application includes the local engine. The browser tab stays open and results appear there; the Windows application does the crawling, optional JavaScript rendering, and report generation.
+The companion can work through sitemaps, internal links, `robots.txt`, and up to **10,000 candidate pages**. It can optionally render JavaScript-heavy pages. The browser remains the place where reports appear; the intensive work remains on your Windows computer.
 
-Windows SmartScreen may request confirmation the first time the unsigned application is opened. Each release includes `SHA256SUMS.txt` so that the download can be verified.
+No Node.js installation is needed for the download. Windows may show a first-launch warning because the application is not code-signed. Download it only from this repository's [latest release](https://github.com/snavasleon/readabilityradar.com/releases/latest), and use the included `SHA256SUMS.txt` if you need to verify the file.
 
-## Public-service protection
+## Privacy and security, in plain language
 
-The public page-retrieval endpoint is protected by Cloudflare Turnstile. Before retrieving a web page, the browser completes Cloudflare's managed human check and the Worker validates its one-time token. The validation secret is stored only as an encrypted Cloudflare Worker secret and is never committed to this repository. Turnstile reduces automated abuse; it does not create user accounts or store analysis results.
+### Website edition
 
-The local Windows bridge accepts requests from the public page only for public
-HTTP(S) addresses. It rejects loopback, private, link-local, metadata, and
-reserved network targets; checks every redirect; and pins each remote request
-to a DNS-resolved public address to prevent DNS rebinding. Requests entering
-through that bridge never trigger the local browser renderer. Turnstile is
-loaded dynamically by the web edition only, so the local application never
-contacts Cloudflare for an analysis.
+- The browser creates the score, charts, and report locally.
+- Submitted URLs, page text, reports, and results are not stored in a project database.
+- Local HTML files remain in the browser; they are not uploaded.
+- A Cloudflare Worker retrieves only public HTTP(S) pages. Cloudflare Turnstile protects that route against automated abuse.
 
-## Run from source
+### Windows full-domain edition
 
-For inspection or development, install Node.js 18 or later, then run:
+- Crawling and optional browser rendering happen on the user's own computer.
+- The local bridge only accepts requests from the public product page to public HTTP(S) addresses.
+- It rejects loopback, private, link-local, metadata, reserved, credentialed, and sensitive network destinations; it checks redirects and protects against DNS rebinding.
+- It never uses the local browser renderer for requests arriving through that bridge.
+
+The Turnstile secret exists only as an encrypted Cloudflare Worker secret. It is not included in this repository, the Windows download, or browser code.
+
+## How readings are made reproducible
+
+Both editions use the same browser-safe calculation core for HTML extraction, language checking, tokenisation, syllable counts, readability scores, and stable report identifiers. Validation records include a SHA-256 fingerprint of the calculation core and the exact syllable resource used. The interface marks validation evidence as out of date if those fingerprints no longer match the installed edition.
+
+The extractor:
+
+- respects paragraph closures browsers infer from malformed HTML;
+- removes navigation, footers, hidden regions, and common cookie/menu containers before scoring;
+- keeps recognised languages separate and declines unconfirmed content;
+- treats Spanish opening punctuation, times, URLs, decimals, and common abbreviations carefully when counting sentences; and
+- applies the same English threshold in the screen, CSV, and report outputs.
+
+For the full technical method, validation material, limitations, and sources, read [Web_Readability_Radar_technical_documentation.pdf](Web_Readability_Radar_technical_documentation.pdf) and the [validation guide](validation/README.md).
+
+## Responsible crawling in the Windows edition
+
+The complete-domain crawler follows the applicable `robots.txt` policy, including grouped `User-agent` lines, wildcards, and end anchors. If a policy cannot be safely retrieved because of a server error or timeout, it pauses that host rather than assuming permission. It sends one top-level request at a time and waits at least 750 ms between requests to a host, or a longer applicable `Crawl-delay` when that fits the remaining run budget.
+
+This does not make the software a substitute for website-owner permission, legal review, or responsible research practice.
+
+## Repository map
+
+- [`public/`](public/): the browser interface and browser-side analysis.
+- [`cloudflare/`](cloudflare/): the public Worker and deployment configuration.
+- [`server.mjs`](server.mjs): the Windows companion and complete-domain engine.
+- [`resources/`](resources/): Spanish and English syllable resources.
+- [`validation/`](validation/): test pages, comparison data, scripts, and reproducibility materials.
+- [`DEPLOYMENT.md`](DEPLOYMENT.md): production architecture and deployment status.
+- [`REPOSITORY.md`](REPOSITORY.md): a guide for readers and contributors.
+- [`CITATION.cff`](CITATION.cff): machine-readable citation metadata.
+
+## Run and inspect the source
+
+For development or independent inspection, install Node.js 18 or later and run:
 
 ```text
 npm install
 npm start
 ```
 
-For a portable Windows build:
-
-```text
-npm run build:windows
-```
-
-The resulting file is `dist/Web-Readability-Radar.exe`.
-
-## Verification
-
-Run the local checks after making a processing or bridge change:
+To run the technical checks:
 
 ```text
 npm test
 ```
 
-They cover documented Spanish processing rules, paragraph and consent-menu
-extraction, mixed-language safeguards, parity between the web and local
-editions, `robots.txt` groups/wildcards/failure handling, and protection of
-the public-web-to-local bridge.
+To build the portable Windows companion:
 
-## Included
+```text
+npm run build:windows
+```
 
-- `public/`: browser interface and client-side analysis.
-- `cloudflare/`: Cloudflare Worker and deployment configuration.
-- `server.mjs`: local full-domain engine.
-- `resources/`: Spanish and English syllable resources.
-- `validation/`: reproducibility material and validation outputs.
+The build is written to `dist/Web-Readability-Radar.exe`.
+
+## Cite this software
+
+Use a tagged release and the access date. If Zenodo has archived the release, use its DOI in preference to the repository URL. See [CITATION.md](CITATION.md) and [CITATION.cff](CITATION.cff).
 
 ## License
 
