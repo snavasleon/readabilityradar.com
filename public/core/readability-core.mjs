@@ -458,41 +458,62 @@ export function createReadabilityCore({
     const pageText = extractVisibleText(html);
     const declaredLanguage = extractDeclaredLanguage(html);
     const detectedPageLanguage = detectTextLanguage(pageText);
-    const pageLanguage = detectedPageLanguage === 'unknown' && ['es', 'en'].includes(declaredLanguage)
+    const pageLanguage = detectedPageLanguage === 'unknown' && declaredLanguage
       ? declaredLanguage
       : detectedPageLanguage;
-    const blocks = extractTextBlocks(html).map((text, index) => {
+    const preliminaryBlocks = extractTextBlocks(html).map((text, index) => {
       const detected = detectTextLanguage(text);
-      const detectedLanguage = detected === 'unknown' && ['es', 'en'].includes(declaredLanguage) ? declaredLanguage : detected;
-      return { text: text.trim(), sourceIndex: index + 1, detectedLanguage, stats: textStats(text, normalizedLanguage) };
+      return { text: text.trim(), sourceIndex: index + 1, detectedLanguage: detected, stats: textStats(text, normalizedLanguage) };
     });
+    // A valid document language can help with short paragraphs for which the
+    // small, transparent detector has too little evidence. We use it only
+    // when *all* paragraphs are otherwise unclassified, so an unclassified
+    // paragraph cannot silently be folded into a page with another language.
+    const allBlocksUnknown = preliminaryBlocks.length > 0 && preliminaryBlocks.every(block => block.detectedLanguage === 'unknown');
+    const blocks = preliminaryBlocks.map(block => ({
+      ...block,
+      detectedLanguage: block.detectedLanguage === 'unknown' && allBlocksUnknown && ['es', 'en'].includes(declaredLanguage)
+        ? declaredLanguage
+        : block.detectedLanguage,
+    }));
     const selectedLanguageBlocks = blocks.filter(block => block.detectedLanguage === normalizedLanguage);
-    const otherLanguageBlocks = blocks.filter(block => ['es', 'en', 'fr'].includes(block.detectedLanguage) && block.detectedLanguage !== normalizedLanguage);
+    const otherLanguageBlocks = blocks.filter(block => block.detectedLanguage !== normalizedLanguage);
+    const unsupportedLanguageCodes = [...new Set([
+      ...blocks.filter(block => !['es', 'en'].includes(block.detectedLanguage)).map(block => block.detectedLanguage),
+      ...(!['es', 'en'].includes(pageLanguage) ? [pageLanguage] : []),
+    ].filter(Boolean))];
+    const unsupportedLanguagePresent = unsupportedLanguageCodes.length > 0;
     const selectedLanguageText = selectedLanguageBlocks.map(block => block.text).join(' ');
     const selectedLanguageWords = selectedLanguageText ? textStats(selectedLanguageText, normalizedLanguage).words : 0;
-    const otherKnownLanguageWords = otherLanguageBlocks.reduce((sum, block) => {
-      const blockLanguage = block.detectedLanguage === 'en' ? 'en' : 'es';
-      return sum + textStats(block.text, blockLanguage).words;
-    }, 0);
-    const recognizedLanguageWords = selectedLanguageWords + otherKnownLanguageWords;
-    const selectedLanguageShare = recognizedLanguageWords ? selectedLanguageWords / recognizedLanguageWords : null;
+    const otherKnownLanguageWords = otherLanguageBlocks
+      .filter(block => block.detectedLanguage !== 'unknown')
+      .reduce((sum, block) => sum + block.stats.words, 0);
+    const unconfirmedLanguageWords = otherLanguageBlocks
+      .filter(block => block.detectedLanguage === 'unknown')
+      .reduce((sum, block) => sum + block.stats.words, 0);
+    const paragraphWordsForEligibility = selectedLanguageWords + otherKnownLanguageWords + unconfirmedLanguageWords;
+    const selectedLanguageShare = paragraphWordsForEligibility ? selectedLanguageWords / paragraphWordsForEligibility : null;
     const mixedLanguage = selectedLanguageBlocks.length > 0 && otherLanguageBlocks.length > 0;
     let scoreText = pageText;
     let scoreBasis = 'full_page_text';
-    let pageScoreEligible = pageLanguage === normalizedLanguage || pageLanguage === 'unknown';
-    if (mixedLanguage) {
+    // A page is never scored when it contains an unknown or unsupported
+    // language. This is intentionally conservative: Radar currently supports
+    // Spanish and English only, and must not apply either formula to another
+    // language. Spanish-English mixing is handled separately below.
+    let pageScoreEligible = pageLanguage === normalizedLanguage && !unsupportedLanguagePresent;
+    if (mixedLanguage && !unsupportedLanguagePresent) {
       // A language-specific formula must never be applied to text detected in a
       // different language. A mixed page is eligible only when the requested
       // language accounts for a clear majority of recognised paragraph text.
       scoreText = selectedLanguageText;
       scoreBasis = 'selected_language_paragraphs';
       pageScoreEligible = selectedLanguageWords > 0 && selectedLanguageShare >= 0.8;
-    } else if (blocks.length && !selectedLanguageBlocks.length && otherLanguageBlocks.length) {
+    } else if (blocks.length && !selectedLanguageBlocks.length) {
       pageScoreEligible = false;
     }
     const stats = textStats(scoreText, normalizedLanguage);
     const languageStatus = !pageScoreEligible
-      ? (mixedLanguage ? 'mixed' : 'mismatch')
+      ? (unsupportedLanguagePresent ? 'unsupported' : (mixedLanguage ? 'mixed' : 'mismatch'))
       : (mixedLanguage ? 'mixed_selected' : 'matched');
     const fragmentCandidates = blocks
       .filter(block => block.detectedLanguage === normalizedLanguage)
@@ -535,6 +556,9 @@ export function createReadabilityCore({
         mixedLanguage,
         selectedLanguageWords,
         otherKnownLanguageWords,
+        unconfirmedLanguageWords,
+        unsupportedLanguagePresent,
+        unsupportedLanguageCodes,
         selectedLanguageShare,
         scoreBasis,
         pageScoreEligible,

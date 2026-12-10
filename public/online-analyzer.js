@@ -79,6 +79,12 @@ export async function analyzeOnline(input, progress = () => {}) {
 
   const successfulPages = pages.filter(page => page.status === 'analyzed');
   if (!successfulPages.length && pages.length) {
+    // The interface can present a focused language-availability dialog when
+    // every selected page was safely declined for that reason. Other failures
+    // remain errors because a result has not been produced at all.
+    if (pages.every(page => page.exclusionCategory === 'language')) {
+      return makeResult({ language, scope, candidates, selected, pages, domains, input, core, minWords, minFragmentWords });
+    }
     const detail = pages.map(page => page.reason).filter(Boolean)[0];
     throw new Error(language === 'es'
       ? `No se pudo descargar y analizar la página.${detail ? ` ${detail}` : ''}`

@@ -436,9 +436,12 @@ const maxPagesInput = document.querySelector('#maxPages');
 const estimateButton = document.querySelector('#estimateButton');
 const privacyDialog = document.querySelector('#privacyDialog');
 const analysisLanguageDialog = document.querySelector('#analysisLanguageDialog');
+const unsupportedLanguageDialog = document.querySelector('#unsupportedLanguageDialog');
 const executionModeDialog = document.querySelector('#executionModeDialog');
 const privacyAccept = document.querySelector('#privacyAccept');
 const analysisLanguageAccept = document.querySelector('#analysisLanguageAccept');
+const unsupportedLanguageAccept = document.querySelector('#unsupportedLanguageAccept');
+const unsupportedLanguageChange = document.querySelector('#unsupportedLanguageChange');
 const fullDomainDownload = document.querySelector('#fullDomainDownload');
 const checkLocalEngine = document.querySelector('#checkLocalEngine');
 const executionModeStatus = document.querySelector('#executionModeStatus');
@@ -495,6 +498,17 @@ analysisLanguageAccept.addEventListener('click', async () => {
   executionMode = 'online';
   localEngineBase = null;
   finishIntroduction();
+});
+
+unsupportedLanguageAccept.addEventListener('click', () => {
+  unsupportedLanguageDialog.hidden = true;
+  document.querySelector('main').inert = false;
+  inputUrls.focus();
+});
+
+unsupportedLanguageChange.addEventListener('click', () => {
+  unsupportedLanguageDialog.hidden = true;
+  showAnalysisLanguageDialog();
 });
 
 fullDomainDownload.addEventListener('click', () => watchForLocalEngine());
@@ -696,6 +710,52 @@ function showAnalysisLanguageDialog() {
   analysisLanguageAccept.textContent = isSpanish ? 'Continuar a la herramienta' : 'Continue to the tool';
   analysisLanguageDialog.hidden = false;
   analysisLanguageDialog.querySelector('input:checked')?.focus();
+}
+
+function languageDisplayName(code, interfaceLanguage = language) {
+  const names = interfaceLanguage === 'es'
+    ? { es: 'español', en: 'inglés', fr: 'francés', unknown: 'un idioma no identificado' }
+    : { es: 'Spanish', en: 'English', fr: 'French', unknown: 'an unidentified language' };
+  return names[code] ?? (interfaceLanguage === 'es' ? `el idioma “${code}”` : `the “${code}” language`);
+}
+
+function languageOnlyBlocker(payload) {
+  const pages = Array.isArray(payload?.pages) ? payload.pages : [];
+  if (!pages.length || pages.some(page => page.status === 'analyzed')) return null;
+  const rejected = pages.filter(page => page.exclusionCategory === 'language');
+  return rejected.length === pages.length ? rejected[0] : null;
+}
+
+function showUnsupportedLanguageDialog(page) {
+  const isSpanish = language === 'es';
+  const detected = page?.extraction?.unsupportedLanguageCodes?.[0] ?? page?.extraction?.detectedPageLanguage ?? 'unknown';
+  const mixed = page?.extraction?.languageStatus === 'mixed';
+  const canChangeLanguage = (detected === 'es' || detected === 'en') && detected !== analysisLanguage && !mixed;
+  document.querySelector('#unsupportedLanguageEyebrow').textContent = isSpanish ? 'IDIOMA NO DISPONIBLE' : 'LANGUAGE NOT AVAILABLE';
+  document.querySelector('#unsupportedLanguageTitle').textContent = isSpanish ? 'Esta página no se ha analizado' : 'This page was not analyzed';
+  if (mixed) {
+    document.querySelector('#unsupportedLanguageText').textContent = isSpanish
+      ? 'La página combina idiomas o contiene partes cuyo idioma no se puede confirmar. Radar solo calcula una puntuación cuando el texto en español o inglés es claramente predominante. No se ha generado ningún resultado.'
+      : 'This page combines languages or contains sections whose language cannot be confirmed. Radar calculates a score only when Spanish or English is clearly predominant. No result was generated.';
+  } else if (canChangeLanguage) {
+    document.querySelector('#unsupportedLanguageText').textContent = isSpanish
+      ? `El contenido parece estar en ${languageDisplayName(detected)}. Esta ejecución está configurada para ${languageDisplayName(analysisLanguage)}, por lo que no se ha generado ningún resultado.`
+      : `The content appears to be in ${languageDisplayName(detected)}. This run is set to ${languageDisplayName(analysisLanguage)}, so no result was generated.`;
+  } else {
+    document.querySelector('#unsupportedLanguageText').textContent = isSpanish
+      ? `Radar solo analiza contenido en español o inglés. El contenido parece estar en ${languageDisplayName(detected)} o no se ha podido confirmar que esté en uno de esos idiomas. No se ha generado ningún resultado.`
+      : `Radar analyzes Spanish and English content only. The content appears to be in ${languageDisplayName(detected)} or could not be confirmed as either supported language. No result was generated.`;
+  }
+  unsupportedLanguageChange.hidden = !canChangeLanguage;
+  if (canChangeLanguage) {
+    unsupportedLanguageChange.textContent = isSpanish
+      ? `Cambiar a ${detected === 'en' ? 'English' : 'Español'}`
+      : `Switch to ${detected === 'en' ? 'English' : 'Spanish'}`;
+  }
+  unsupportedLanguageAccept.textContent = isSpanish ? 'Entendido' : 'I understand';
+  document.querySelector('main').inert = true;
+  unsupportedLanguageDialog.hidden = false;
+  (canChangeLanguage ? unsupportedLanguageChange : unsupportedLanguageAccept).focus();
 }
 
 function showExecutionModeDialog() {
@@ -922,6 +982,14 @@ async function runAnalysis(estimateOnly) {
       if (usingLocalEngine) pendingLocalJob = { apiBase, jobId: started.jobId };
       payload = await waitForAnalysisJob({ apiBase, jobId: started.jobId, usingLocalEngine, dictionary });
     }
+    pendingLocalJob = null;
+    const languageBlocker = languageOnlyBlocker(payload);
+    if (languageBlocker) {
+      localSourceText = '';
+      resetResults();
+      showUnsupportedLanguageDialog(languageBlocker);
+      return;
+    }
     lastResult = payload;
     pendingLocalJob = null;
     localSourceText = payload.localSourceText ?? '';
@@ -1044,6 +1112,14 @@ async function resumePendingLocalJob() {
   results.innerHTML = `<section class="intro-card loading-card" aria-busy="true"><div><span class="soft-badge">${escapeHtml(language === 'es' ? 'Recuperando análisis' : 'Recovering analysis')}</span><h2>${escapeHtml(language === 'es' ? 'Conectando con el motor local' : 'Connecting to the local engine')}</h2><p class="loading-progress" aria-live="polite">${escapeHtml(language === 'es' ? 'Consultando el resultado que ya está en proceso…' : 'Checking the result already in progress…')}</p></div></section>`;
   try {
     const payload = await waitForAnalysisJob({ ...pendingLocalJob, usingLocalEngine: true, dictionary });
+    const languageBlocker = languageOnlyBlocker(payload);
+    if (languageBlocker) {
+      pendingLocalJob = null;
+      localSourceText = '';
+      resetResults();
+      showUnsupportedLanguageDialog(languageBlocker);
+      return;
+    }
     lastResult = payload;
     pendingLocalJob = null;
     localSourceText = payload.localSourceText ?? '';

@@ -8,8 +8,8 @@ validation of the underlying readability formula.
 
 - `test-processing.mjs` checks documented Spanish tokenisation, sentence and
   syllable conventions, category boundaries, HTML-implied paragraph closures,
-  common consent/menu exclusions, mixed-language safeguards, the HTML size
-  boundary, and score-independent fragment sampling.
+  common consent/menu exclusions, mixed-language and unsupported-language
+  safeguards, the HTML size boundary, and score-independent fragment sampling.
 - `test-edition-parity.mjs` compares the local and browser-safe core on Spanish
   and English easy/difficult corpora, the public demo pages, and synthetic
   decimal, URL, navigation/footer and hiatus cases. It also checks that the
@@ -72,7 +72,9 @@ colon, URLs, decimal values and documented common abbreviations are explicit
 implementation decisions. Changing them requires an author decision and a
 fresh validation run before new evidence can be attributed to the project.
 
-Mixed-language page scores are only issued when the selected language accounts
-for at least 80% of recognised paragraph text. Common consent/menu exclusions
-are intentionally conservative heuristics; the exact fragments remain visible
-in the report for human review.
+Pages with a declared or detected unsupported language, or an unconfirmed
+paragraph language, do not receive a score. A Spanish-English mixed page can
+receive a score only when the selected language accounts for at least 80% of
+paragraph text; only that language's paragraphs are used. Common consent/menu
+exclusions are intentionally conservative heuristics; the exact fragments
+remain visible in the report for human review.

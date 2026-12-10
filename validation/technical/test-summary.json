@@ -1,12 +1,12 @@
 {
-  "server_sha256": "6edd2843671e1042342a7fa1c4204dff6f391898e253bc98f0b45a0550ea865a",
-  "core_sha256": "10eeb81d5c33d84d814b7b9f65bbd9e3852adc6d8c5bbd0a5216816537b4102e",
-  "processing_sha256": "c3acd057a93818412e2b17c35cd43f5ba9cc6edcaff3316d01fe4e88b0d87426",
+  "server_sha256": "0bba2cfd625ccbfb86f683c708d2a67cb6d70ae6ae9d9df26f7eb56be1b696fa",
+  "core_sha256": "45300ad4b240749a326a6821b682876f7c259093315a995bc18b4f21d82ad066",
+  "processing_sha256": "9a24d7b0c84980296b1dc8c07c9d36a12add61078abb049fd6681a0b0a805752",
   "processing_cases": 21,
   "classification_boundaries": 9,
   "paragraph_integrity": "passed: complete semantic paragraphs, including HTML implied paragraph closures; no sentence-based split or container fallback; repeated paragraphs preserved",
   "content_boundaries": "passed: navigation, footer, hidden content and common consent/menu containers excluded; a header paragraph is retained because it can contain page-hero prose; pages above the 6,000,000-character technical limit fail rather than truncate",
-  "language_handling": "passed: mixed-language pages do not receive a page score unless the selected language accounts for at least 80% of recognised paragraph text",
+  "language_handling": "passed: unsupported or unconfirmed languages do not receive a score; a Spanish-English mixed page is scored only when the selected language accounts for at least 80% of paragraph text",
   "random_sampling": "passed: seed, score/order invariance, uniqueness, small pool, coverage",
   "external_inflesz": "pending"
 }

@@ -142,6 +142,25 @@ try {
   assert.equal(mixedResult.pages[0].exclusionCategory, 'language');
   assert.equal(mixedResult.pages[0].score, null);
   assert.equal(mixedResult.pages[0].fragments.length, 0);
+
+  const frenchLanguage = await fetch(`${base}/api/analyze`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      language: 'es',
+      scope: 'page',
+      maxPages: 'all',
+      htmlInput: '<html lang="fr"><main><p>Ce paragraphe en français explique la recherche universitaire avec des étudiants, des résultats et des exemples suffisamment détaillés pour une vérification claire.</p></main></html>',
+      minWords: 20,
+      minFragmentWords: 10,
+    }),
+  });
+  const frenchResult = await frenchLanguage.json();
+  assert.equal(frenchLanguage.status, 200);
+  assert.equal(frenchResult.pages[0].status, 'discarded');
+  assert.equal(frenchResult.pages[0].exclusionCategory, 'language');
+  assert.equal(frenchResult.pages[0].extraction.detectedPageLanguage, 'fr');
+  assert.equal(frenchResult.summary.analyzed, 0);
   console.log('PASS: local edition avoids Turnstile, serves shared demos and the shared module, keeps exact pages outside the legacy multi-page deadline, and blocks public-web requests to private network targets.');
 } finally {
   child.kill();

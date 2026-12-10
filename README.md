@@ -11,8 +11,9 @@ Web Readability Radar identifies complete text blocks on webpages and assesses t
 The extractor respects HTML paragraph closures that browsers infer automatically,
 excludes navigation, footers, hidden regions and common consent/menu
 containers, and keeps the selected language separate from other recognised
-languages. A materially mixed-language page is not given one misleading global
-score under a single-language formula.
+or unconfirmed languages. A materially mixed-language page, or a page for
+which Spanish or English cannot be confirmed, is not given one misleading
+global score under a single-language formula.
 
 ## Choose an edition
 
@@ -30,6 +31,16 @@ Each completed analysis offers two printable reports:
 
 Readability scores guide text review. They are not a percentage of reader
 comprehension and do not certify accessibility or legal compliance.
+
+Radar currently analyzes **Spanish and English only**. If a page is declared
+or detected as another language, or contains a paragraph whose language cannot
+be confirmed as Spanish or English, it is declined without a score or
+fragments. If that leaves an execution with no analyzed page, the interface
+shows a dialog instead of generating a report; otherwise, a full-domain report
+records the excluded page transparently. A Spanish-English mixed page is the
+only exception: it may be scored from the selected language alone when that
+language clearly predominates. If the visitor simply selected Spanish instead
+of English (or the reverse), the interface offers the supported alternative.
 
 ### Full-domain analysis
 

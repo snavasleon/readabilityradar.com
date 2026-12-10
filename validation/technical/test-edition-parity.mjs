@@ -94,6 +94,19 @@ try {
     online.fragments.map(fragment => fragment.fragmentId).sort(),
     (await Promise.all(expected.fragments.map((fragment, index) => browserCore.buildFragmentId(page.url, index, fragment.text)))).sort(),
   );
+  const frenchOnline = await analyzeOnline({
+    language: 'es',
+    scope: 'page',
+    input: '',
+    htmlInput: '<html lang="fr"><main><p>Ce paragraphe en français explique la recherche universitaire avec des étudiants et des exemples suffisamment détaillés pour una vérification méthodologique claire.</p></main></html>',
+    minWords: 20,
+    minFragmentWords: 10,
+    maxPages: 1,
+    fragmentLimit: null,
+  });
+  assert.equal(frenchOnline.pages[0].status, 'discarded');
+  assert.equal(frenchOnline.pages[0].exclusionCategory, 'language');
+  assert.equal(frenchOnline.summary.analyzed, 0);
 } finally {
   globalThis.fetch = originalFetch;
 }
