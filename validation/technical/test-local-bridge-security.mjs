@@ -123,6 +123,25 @@ try {
     .update(processingFingerprintMaterial(coreSource, spanishDictionary))
     .digest('hex');
   assert.equal(result.syllableValidation.data.processing_sha256, expectedProcessingHash);
+
+  const mixedLanguage = await fetch(`${base}/api/analyze`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      language: 'en',
+      scope: 'page',
+      maxPages: 'all',
+      htmlInput: '<main><p>Este contenido en español explica la investigación universitaria y los estudiantes con palabras suficientes para una comprobación metodológica clara.</p><p>This English paragraph contains enough words to be eligible for a full readability calculation and makes the page linguistically mixed for testing.</p></main>',
+      minWords: 20,
+      minFragmentWords: 10,
+    }),
+  });
+  const mixedResult = await mixedLanguage.json();
+  assert.equal(mixedLanguage.status, 200);
+  assert.equal(mixedResult.pages[0].status, 'discarded');
+  assert.equal(mixedResult.pages[0].exclusionCategory, 'language');
+  assert.equal(mixedResult.pages[0].score, null);
+  assert.equal(mixedResult.pages[0].fragments.length, 0);
   console.log('PASS: local edition avoids Turnstile, serves shared demos and the shared module, keeps exact pages outside the legacy multi-page deadline, and blocks public-web requests to private network targets.');
 } finally {
   child.kill();

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 from reportlab.lib import colors
@@ -106,7 +107,7 @@ def build(output: Path) -> None:
     story.append(paragraph("Web Readability Radar", styles["Title"]))
     story.append(paragraph("Technical documentation for the public web edition and the local Windows edition", styles["Subtitle"]))
     story.append(paragraph(
-        f"Version {VERSION} - generated 23 November 2026 - current local server SHA-256: {SERVER_SHA[:16]}...",
+        f"Version {VERSION} - generated {date.today().day} {date.today():%B %Y} - current local server SHA-256: {SERVER_SHA[:16]}...",
         styles["Small"],
     ))
     story.append(Spacer(1, 0.25 * cm))
@@ -139,7 +140,7 @@ def build(output: Path) -> None:
         ["English", "Flesch Reading Ease: 206.835 - 1.015 x (words / sentences) - 84.6 x (syllables / words)", "Difficult/very difficult, fairly difficult, plain English, fairly easy, easy/very easy"],
     ], [2.2 * cm, 8.0 * cm, 5.7 * cm], styles))
     story.append(paragraph(
-        "A page score uses all eligible visible text from that page. A fragment is one complete eligible HTML paragraph, never a sentence fragment created only to fit a display. Navigation, footers, forms and similar interface regions are excluded. Repeated text within the same URL is not duplicated in the fragment list.",
+        "A page score uses eligible visible text in the selected language. A materially mixed-language page receives no single page score unless the selected language accounts for at least 80% of recognised paragraph text; when it does, only recognised paragraphs in that language are scored. A fragment is one complete eligible HTML paragraph, never a sentence fragment created only to fit a display. HTML-implied paragraph closures, navigation, footers, hidden regions, forms, and common consent/menu containers are handled before scoring. Repeated text within the same URL is not duplicated in the fragment list.",
         styles["Body"],
     ))
 
@@ -150,7 +151,7 @@ def build(output: Path) -> None:
         ["Shared core", "public/core/readability-core.mjs", "Extraction, tokenization, metrics, identifiers"],
         ["Online analyzer", "public/online-analyzer.js", "One-page or uploaded-HTML browser computation"],
         ["Cloudflare Worker", "cloudflare/src/worker.js", "Static assets, public HTML proxy, Turnstile verification, dictionary endpoint"],
-        ["Local engine", "server.mjs", "Domain discovery, retrieval, optional rendering, queue, local API and static assets"],
+        ["Local engine", "server.mjs; lib/robots-policy.mjs", "Domain discovery, RFC 9309-oriented robots policy, polite retrieval, optional rendering, queue, local API and static assets"],
         ["Language resources", "resources/*.json", "Spanish and English syllable dictionaries"],
     ], [3.1 * cm, 5.2 * cm, 7.6 * cm], styles))
     story.append(KeepTogether([
@@ -172,7 +173,8 @@ def build(output: Path) -> None:
         ["Uploaded HTML", "One file, processed in the browser. Scripts are not executed. Maximum size: 6,000,000 characters."],
         ["Local complete domain", "Up to 10,000 candidate pages, up to 50 sitemaps, internal links and optional local browser rendering. All eligible discovered URLs are selected; there is no user-facing quick sample."],
         ["Local exact URL or HTML", "No inherited 30-second multi-page deadline. Each HTTP retrieval has a 12-second limit; an exact local page receives a separate 40-second analysis window that may include rendering."],
-        ["Local concurrency", "Up to 8 pages can be processed in parallel. Large complete-domain audits can take minutes or hours."],
+        ["Local concurrency", "One top-level page request at a time; at least 750 ms between requests to the same host, or a longer declared Crawl-delay when it fits the run's remaining time budget. Large complete-domain audits can take minutes or hours."],
+        ["robots.txt", "Adjacent User-agent lines are treated as one group; Allow/Disallow specificity, * and $ patterns are applied. A 5xx, timeout or other retrieval failure pauses crawling for that host; a 4xx follows RFC 9309's permissive unavailable-policy behaviour."],
     ], [4.4 * cm, 11.5 * cm], styles))
     story.append(paragraph(
         "The public web edition cannot give the same coverage as a local complete-domain audit because it intentionally avoids a paid server and does not crawl a whole site from Cloudflare. The Windows application is the path for sitemaps, internal links, dynamic content and large audits.", styles["Body"]))
@@ -200,7 +202,8 @@ def build(output: Path) -> None:
         ["Evidence", "Current recorded result", "Interpretation"],
         ["Spanish paired comparison", f"{SPANISH['texts_compared']} texts; mean absolute difference {SPANISH['mean_absolute_difference']:.2f}; Lin concordance {SPANISH['lins_concordance_correlation']:.3f}", "Radar versus recorded INFLESZ values"],
         ["English bounded comparison", f"{english_all['texts_compared']} texts; bounded mean absolute difference {english_all['bounded_mean_absolute_difference']:.2f}; bounded Lin concordance {english_all['bounded_lins_concordance_correlation']:.3f}", "Radar versus Microsoft Word Flesch values on the common 0-100 scale"],
-        ["Edition parity", "Spanish and English corpora, public demo pages, synthetic URL/decimal/hiatus cases", "Local and browser core must return identical processing results"],
+        ["Edition parity", "Spanish and English corpora, public demo pages, synthetic URL/decimal/hiatus, implied-paragraph, interface-exclusion and mixed-language cases", "Local and browser core must return identical processing results"],
+        ["robots.txt policy", "Groups, wildcard/end-anchor rules, specificity, Crawl-delay, 4xx and 5xx/network behaviour", "Prevents a full-domain audit from bypassing a host's policy or continuing after an unsafe policy retrieval failure"],
         ["Bridge security", "Local server integration check", "Confirms no static Turnstile in the local page and rejects public-web access to private destinations"],
     ], [4.2 * cm, 6.2 * cm, 5.5 * cm], styles))
     story.append(paragraph("Run <font name='Courier'>npm test</font> after a processing or bridge change. The full regeneration order, evidence locations and known methodological decisions are documented in <font name='Courier'>validation/technical/README.md</font>.", styles["Body"]))
@@ -209,8 +212,9 @@ def build(output: Path) -> None:
     story.append(ListFlowable([
         bullet("Readability scores are prioritization signals. They are not a percentage of comprehension, an accessibility certificate, or a legal determination.", styles),
         bullet("The web edition uses the HTML returned by the selected page. If meaningful text appears only after JavaScript execution, use the local Windows edition with optional browser rendering.", styles),
-        bullet("The exact rules for Spanish opening punctuation, time expressions with a colon, and abbreviations or ordinals are documented implementation conventions. Changes require an author decision and a new validation run.", styles),
-        bullet("External pages may fail because of network errors, access restrictions, non-HTML content, robots rules in a full-domain crawl, language mismatch, or the technical size and time limits. The report records these outcomes rather than treating them as analyzed pages.", styles),
+        bullet("Spanish sentence segmentation protects opening punctuation, time expressions, URLs, decimal values and documented common abbreviations before identifying sentence boundaries. These are explicit implementation conventions; changes require an author decision and a new validation run.", styles),
+        bullet("Consent/menu exclusion uses semantic markup, visibility attributes and common container markers. It reduces boilerplate but is not a universal advertisement or cookie-banner detector; every report retains its exact extracted fragments for review.", styles),
+        bullet("External pages may fail because of network errors, access restrictions, non-HTML content, a robots rule or unsafe robots retrieval in a full-domain crawl, language mismatch, or the technical size and time limits. The report records these outcomes rather than treating them as analyzed pages.", styles),
     ], bulletType="bullet", leftIndent=14, bulletFontName="Helvetica", bulletFontSize=8))
 
     story.extend(heading("8. Citation and release practice", styles, 1))

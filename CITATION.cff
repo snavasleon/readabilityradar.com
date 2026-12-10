@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use Web Readability Radar, please cite the tagged release."
 title: "Web Readability Radar"
-version: "1.1.1"
-date-released: 2026-11-23
+version: "1.1.2"
+date-released: 2026-12-10
 type: software
 license: MIT
 repository-code: "https://github.com/snavasleon/readabilityradar.com"

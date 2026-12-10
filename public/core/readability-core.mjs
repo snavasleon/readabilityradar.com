@@ -14,7 +14,12 @@ export function processingFingerprintMaterial(coreSource, syllableDictionary) {
 
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const RAW_TEXT_TAGS = new Set(['script', 'style', 'noscript', 'svg', 'template']);
-const EXCLUDED_TEXT_TAGS = new Set(['script', 'style', 'noscript', 'svg', 'template', 'nav', 'footer', 'aside', 'form', 'dialog']);
+const EXCLUDED_TEXT_TAGS = new Set(['script', 'style', 'noscript', 'svg', 'template', 'nav', 'footer', 'aside', 'form', 'dialog', 'menu']);
+const P_IMPLIED_CLOSE_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'center', 'details', 'div', 'dl', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'main', 'menu', 'nav', 'ol', 'p', 'pre', 'search', 'section', 'table', 'ul']);
+const EXCLUDED_INTERFACE_ROLES = new Set(['navigation', 'menu', 'menubar', 'dialog', 'alertdialog']);
+const INTERFACE_CONTAINER_TAGS = new Set(['div', 'section', 'aside', 'dialog', 'header', 'menu']);
+const CONSENT_MARKER = /(?:cookie(?:[-_\s]?(?:banner|notice|consent|modal|preferences|settings))?|cookieconsent|cookiebot|onetrust|didomi|quantcast|trustarc|gdpr(?:[-_\s]?(?:banner|consent|modal))?|consent(?:[-_\s]?(?:banner|modal|manager|dialog))?|cmp(?:[-_\s]?(?:banner|modal|container))?)/iu;
+const MENU_MARKER = /(?:^|[-_:\s])(?:menu|menubar|nav|navigation|main[-_]?menu|top[-_]?nav)(?:$|[-_:\s])/iu;
 
 export function createReadabilityCore({
   englishSyllableDictionary = {},
@@ -55,6 +60,42 @@ export function createReadabilityCore({
     if (startHost && url.hostname !== startHost) return `subdomain:${url.hostname}`;
     const first = url.pathname.split('/').filter(Boolean)[0];
     return first ? `/${first}/` : '/';
+  }
+
+  function parseAttributes(token, tag) {
+    const attributes = {};
+    const source = token.slice(tag.length).replace(/\/\s*$/u, '');
+    const pattern = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/gu;
+    let match;
+    while ((match = pattern.exec(source))) {
+      const name = match[1].toLowerCase();
+      if (!name || name.startsWith('/')) continue;
+      attributes[name] = decodeEntities(match[2] ?? match[3] ?? match[4] ?? '');
+    }
+    return attributes;
+  }
+
+  function closeOpenParagraph(stack) {
+    for (let cursor = stack.length - 1; cursor > 0; cursor -= 1) {
+      if (stack[cursor].tag === 'p') {
+        stack.length = cursor;
+        return;
+      }
+    }
+  }
+
+  function isExcludedInterfaceNode(node) {
+    if (EXCLUDED_TEXT_TAGS.has(node.tag)) return true;
+    const attributes = node.attributes ?? {};
+    const role = String(attributes.role ?? '').trim().toLowerCase();
+    if (EXCLUDED_INTERFACE_ROLES.has(role)) return true;
+    if (attributes.hidden !== undefined || /^true$/iu.test(String(attributes['aria-hidden'] ?? ''))) return true;
+    if (/(?:display\s*:\s*none|visibility\s*:\s*hidden)/iu.test(String(attributes.style ?? ''))) return true;
+    if (!INTERFACE_CONTAINER_TAGS.has(node.tag)) return false;
+    const markers = [attributes.id, attributes.class, attributes['data-testid'], attributes['data-test'], attributes['aria-label'], attributes['aria-labelledby']]
+      .filter(Boolean)
+      .join(' ');
+    return CONSENT_MARKER.test(markers) || MENU_MARKER.test(markers);
   }
 
   function parseHtmlDocument(html) {
@@ -107,7 +148,11 @@ export function createReadabilityCore({
       }
       const tag = token.split(/[\s/>]/, 1)[0].toLowerCase();
       if (!tag) continue;
-      const node = { tag, children: [] };
+      // HTML permits an omitted </p> before another paragraph or a block-level
+      // element. Close it here so one malformed-looking paragraph cannot absorb
+      // and duplicate the next one in the fragment list.
+      if (P_IMPLIED_CLOSE_TAGS.has(tag)) closeOpenParagraph(stack);
+      const node = { tag, attributes: parseAttributes(token, tag), children: [] };
       stack.at(-1).children.push(node);
       if (RAW_TEXT_TAGS.has(tag)) {
         const closing = `</${tag}`;
@@ -124,7 +169,7 @@ export function createReadabilityCore({
     const nodes = [];
     const visit = (node, excludedAncestor = false) => {
       if (!node.tag) return;
-      const excluded = excludedAncestor || EXCLUDED_TEXT_TAGS.has(node.tag);
+      const excluded = excludedAncestor || isExcludedInterfaceNode(node);
       if (node.tag === tag && !excluded) nodes.push(node);
       for (const child of node.children ?? []) visit(child, excluded);
     };
@@ -134,7 +179,7 @@ export function createReadabilityCore({
 
   function nodeText(node, excludedAncestor = false) {
     if (node.text !== undefined) return excludedAncestor ? '' : decodeEntities(node.text);
-    const excluded = excludedAncestor || EXCLUDED_TEXT_TAGS.has(node.tag);
+    const excluded = excludedAncestor || isExcludedInterfaceNode(node);
     return (node.children ?? []).map(child => nodeText(child, excluded)).join(' ');
   }
 
@@ -190,13 +235,18 @@ export function createReadabilityCore({
   }
 
   function spanishSentenceSegments(text) {
-    // Domains, URLs and decimal values contain periods or commas that are not sentence boundaries.
+    // Protect punctuation that occurs inside tokens before looking for actual
+    // sentence boundaries. Opening Spanish punctuation never closes a sentence.
     const protectedText = String(text)
       .replace(/\b(?:https?:\/\/|www\.)[^\s<>()]+/giu, ' enlace ')
       .replace(/\b[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+\b/gu, ' dominio ')
-      .replace(/\b\p{N}+(?:[.,]\p{N}+)+\b/gu, ' número ');
+      .replace(/\b\p{N}+(?:[.,]\p{N}+)+\b/gu, ' número ')
+      .replace(/\b\p{N}{1,2}:\p{N}{2}(?::\p{N}{2})?\b/gu, ' hora ')
+      .replace(/\b(?:sr|sra|srta|dr|dra|prof|profa|av|avda)\.(?=\s+\p{L})/giu, ' abreviatura ')
+      .replace(/\b(?:etc|fig|p|pag|pág|pags|págs|num|núm|ud|uds|pta|ptas)\.(?=\s+(?:\p{Ll}|\p{N}))/gu, ' abreviatura ')
+      .replace(/\b(?:v\.g|p\.ej)\.(?=\s|$)/giu, ' abreviatura ');
     return protectedText
-      .split(/[.;:¿?¡!\u2014]+/u)
+      .split(/[.;:?!\u2014]+/u)
       .filter(segment => spanishTokens(segment).length > 0);
   }
 
@@ -406,7 +456,6 @@ export function createReadabilityCore({
     const normalizedLanguage = language === 'en' ? 'en' : 'es';
     const title = extractTitle(html) || url;
     const pageText = extractVisibleText(html);
-    const stats = textStats(pageText, normalizedLanguage);
     const declaredLanguage = extractDeclaredLanguage(html);
     const detectedPageLanguage = detectTextLanguage(pageText);
     const pageLanguage = detectedPageLanguage === 'unknown' && ['es', 'en'].includes(declaredLanguage)
@@ -417,6 +466,34 @@ export function createReadabilityCore({
       const detectedLanguage = detected === 'unknown' && ['es', 'en'].includes(declaredLanguage) ? declaredLanguage : detected;
       return { text: text.trim(), sourceIndex: index + 1, detectedLanguage, stats: textStats(text, normalizedLanguage) };
     });
+    const selectedLanguageBlocks = blocks.filter(block => block.detectedLanguage === normalizedLanguage);
+    const otherLanguageBlocks = blocks.filter(block => ['es', 'en', 'fr'].includes(block.detectedLanguage) && block.detectedLanguage !== normalizedLanguage);
+    const selectedLanguageText = selectedLanguageBlocks.map(block => block.text).join(' ');
+    const selectedLanguageWords = selectedLanguageText ? textStats(selectedLanguageText, normalizedLanguage).words : 0;
+    const otherKnownLanguageWords = otherLanguageBlocks.reduce((sum, block) => {
+      const blockLanguage = block.detectedLanguage === 'en' ? 'en' : 'es';
+      return sum + textStats(block.text, blockLanguage).words;
+    }, 0);
+    const recognizedLanguageWords = selectedLanguageWords + otherKnownLanguageWords;
+    const selectedLanguageShare = recognizedLanguageWords ? selectedLanguageWords / recognizedLanguageWords : null;
+    const mixedLanguage = selectedLanguageBlocks.length > 0 && otherLanguageBlocks.length > 0;
+    let scoreText = pageText;
+    let scoreBasis = 'full_page_text';
+    let pageScoreEligible = pageLanguage === normalizedLanguage || pageLanguage === 'unknown';
+    if (mixedLanguage) {
+      // A language-specific formula must never be applied to text detected in a
+      // different language. A mixed page is eligible only when the requested
+      // language accounts for a clear majority of recognised paragraph text.
+      scoreText = selectedLanguageText;
+      scoreBasis = 'selected_language_paragraphs';
+      pageScoreEligible = selectedLanguageWords > 0 && selectedLanguageShare >= 0.8;
+    } else if (blocks.length && !selectedLanguageBlocks.length && otherLanguageBlocks.length) {
+      pageScoreEligible = false;
+    }
+    const stats = textStats(scoreText, normalizedLanguage);
+    const languageStatus = !pageScoreEligible
+      ? (mixedLanguage ? 'mixed' : 'mismatch')
+      : (mixedLanguage ? 'mixed_selected' : 'matched');
     const fragmentCandidates = blocks
       .filter(block => block.detectedLanguage === normalizedLanguage)
       .filter(block => block.stats.words >= minFragmentWords)
@@ -440,7 +517,9 @@ export function createReadabilityCore({
       title,
       pageText,
       stats,
-      fullTextScore: readabilityScore(stats, normalizedLanguage),
+      fullTextScore: pageScoreEligible && stats.words ? readabilityScore(stats, normalizedLanguage) : null,
+      scoreBasis,
+      pageScoreEligible,
       declaredLanguage,
       detectedPageLanguage: pageLanguage,
       fragments,
@@ -452,6 +531,13 @@ export function createReadabilityCore({
         duplicateParagraphsExcluded: fragmentCandidates.length - fragments.length,
         declaredLanguage,
         detectedPageLanguage: pageLanguage,
+        languageStatus,
+        mixedLanguage,
+        selectedLanguageWords,
+        otherKnownLanguageWords,
+        selectedLanguageShare,
+        scoreBasis,
+        pageScoreEligible,
         rendering,
       },
       contentFingerprint: await textFingerprint(pageText),

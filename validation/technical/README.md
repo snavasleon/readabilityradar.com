@@ -7,7 +7,8 @@ validation of the underlying readability formula.
 ## What each check establishes
 
 - `test-processing.mjs` checks documented Spanish tokenisation, sentence and
-  syllable conventions, category boundaries, paragraph integrity, the HTML size
+  syllable conventions, category boundaries, HTML-implied paragraph closures,
+  common consent/menu exclusions, mixed-language safeguards, the HTML size
   boundary, and score-independent fragment sampling.
 - `test-edition-parity.mjs` compares the local and browser-safe core on Spanish
   and English easy/difficult corpora, the public demo pages, and synthetic
@@ -18,6 +19,11 @@ validation of the underlying readability formula.
   loopback bridge, static demo routes, public-web restrictions, current
   processing fingerprints and the absence of the old 30-second multi-page
   deadline for one exact page or local HTML file.
+- `test-robots-policy.mjs` checks adjacent `User-agent` groups, wildcard and
+  end-anchor rules, Allow/Disallow specificity, `Crawl-delay`, and the
+  conservative handling of 5xx and network failures.
+- `test-export-thresholds.mjs` checks that the English traffic light, summary
+  and CSV export share the same Flesch difficulty boundary (60).
 - `load-core.mjs` loads the same browser-safe core and exact syllable
   dictionaries used by both editions. Its fingerprints identify the server
   source, core source and language-specific calculation material.
@@ -50,6 +56,8 @@ node validation/english/technical/index-comparison/calculate-radar.mjs
 python validation/english/technical/index-comparison/summarize.py
 node validation/english/technical/syllables/rerun-syllables.mjs
 node validation/technical/test-edition-parity.mjs
+node validation/technical/test-robots-policy.mjs
+node validation/technical/test-export-thresholds.mjs
 node validation/technical/test-local-bridge-security.mjs
 ```
 
@@ -60,6 +68,11 @@ Word before rerunning it if the English corpus changes.
 ## Limits
 
 The tokenisation conventions for opening punctuation, time expressions with a
-colon, and abbreviations or ordinals are explicit implementation decisions.
-Changing them requires an author decision and a fresh validation run before
-new evidence can be attributed to the project.
+colon, URLs, decimal values and documented common abbreviations are explicit
+implementation decisions. Changing them requires an author decision and a
+fresh validation run before new evidence can be attributed to the project.
+
+Mixed-language page scores are only issued when the selected language accounts
+for at least 80% of recognised paragraph text. Common consent/menu exclusions
+are intentionally conservative heuristics; the exact fragments remain visible
+in the report for human review.

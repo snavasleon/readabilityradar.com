@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { parseRobotsTxt, robotsFailurePolicy } from '../../lib/robots-policy.mjs';
+
+const groupedAgents = parseRobotsTxt(`
+User-agent: *
+User-agent: bingbot
+Disallow: /privado
+`);
+assert.equal(groupedAgents.isAllowed(new URL('https://example.test/privado')), false, 'adjacent User-agent lines share one group');
+assert.equal(groupedAgents.isAllowed(new URL('https://example.test/publico')), true);
+
+const wildcards = parseRobotsTxt(`
+User-agent: *
+Disallow: /*.pdf$
+Disallow: /*?sesion
+Allow: /publico/*.pdf$
+`);
+assert.equal(wildcards.isAllowed(new URL('https://example.test/informe.pdf')), false, 'the end-anchor wildcard must block PDFs');
+assert.equal(wildcards.isAllowed(new URL('https://example.test/informe.pdf?version=1')), true, 'the end anchor must not match an added query string');
+assert.equal(wildcards.isAllowed(new URL('https://example.test/publico/informe.pdf')), true, 'a more-specific Allow wins');
+assert.equal(wildcards.isAllowed(new URL('https://example.test/acceso?sesion=abc')), false, 'a wildcard query rule must apply');
+
+const specificity = parseRobotsTxt(`
+User-agent: WebReadabilityRadar
+Disallow: /privado
+Allow: /privado/lectura-publica
+Crawl-delay: 1.5
+Sitemap: https://example.test/sitemap.xml
+`);
+assert.equal(specificity.isAllowed(new URL('https://example.test/privado')), false);
+assert.equal(specificity.isAllowed(new URL('https://example.test/privado/lectura-publica')), true);
+assert.equal(specificity.crawlDelayMs, 1500);
+assert.deepEqual(specificity.sitemapUrls, ['https://example.test/sitemap.xml']);
+
+assert.equal(robotsFailurePolicy(new Error('HTTP 404')).isAllowed(new URL('https://example.test/')), true, '4xx robots retrieval can proceed under RFC 9309');
+assert.equal(robotsFailurePolicy(new Error('HTTP 503')).isAllowed(new URL('https://example.test/')), false, '5xx robots retrieval must pause crawling');
+assert.equal(robotsFailurePolicy(new Error('FETCH_TIMEOUT')).isAllowed(new URL('https://example.test/')), false, 'a network failure must pause crawling');
+
+console.log('PASS: robots groups, wildcard/end-anchor rules, specificity, crawl delay and conservative retrieval failures.');

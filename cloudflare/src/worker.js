@@ -70,7 +70,7 @@ async function fetchPublicHtml(value) {
         method: 'GET', redirect: 'manual', signal: controller.signal,
         headers: {
           accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
-          'user-agent': 'WebReadabilityRadar/1.1.1 (+privacy-preserving client analysis)',
+          'user-agent': 'WebReadabilityRadar/1.1.2 (+https://readabilityradar.com/; privacy-preserving client analysis)',
         },
       });
       if ([301, 302, 303, 307, 308].includes(response.status)) {

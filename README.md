@@ -8,6 +8,12 @@
 
 Web Readability Radar identifies complete text blocks on webpages and assesses their readability. Spanish analysis follows **Szigriszt-Pazos / INFLESZ**; English analysis uses **Flesch Reading Ease**. It is designed for transparent, reproducible accessibility and readability audits.
 
+The extractor respects HTML paragraph closures that browsers infer automatically,
+excludes navigation, footers, hidden regions and common consent/menu
+containers, and keeps the selected language separate from other recognised
+languages. A materially mixed-language page is not given one misleading global
+score under a single-language formula.
+
 ## Choose an edition
 
 ### Web edition
@@ -27,7 +33,7 @@ comprehension and do not certify accessibility or legal compliance.
 
 ### Full-domain analysis
 
-Use the [Windows application](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe) for complete-domain audits: up to **10,000 candidate pages**, sitemaps, internal links, `robots.txt`, and optional local browser rendering.
+Use the [Windows application](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe) for complete-domain audits: up to **10,000 candidate pages**, sitemaps, internal links, `robots.txt`, and optional local browser rendering. It follows the applicable `robots.txt` policy, pauses a host when its policy cannot be retrieved safely, sends one top-level page request at a time, and leaves at least 750 ms between requests to the same host (or a longer declared `Crawl-delay`, provided it fits within the run's remaining time budget).
 
 The web edition calculates results in the visitor's browser. It does not store submitted URLs, page text, reports, or results. Complete-domain analysis uses the Windows application and keeps the intensive work on the visitor's computer.
 
@@ -93,9 +99,10 @@ Run the local checks after making a processing or bridge change:
 npm test
 ```
 
-They cover documented Spanish processing rules, parity between the web and
-local editions (including URLs, decimal values, and hiatuses), and protection
-of the public-web-to-local bridge.
+They cover documented Spanish processing rules, paragraph and consent-menu
+extraction, mixed-language safeguards, parity between the web and local
+editions, `robots.txt` groups/wildcards/failure handling, and protection of
+the public-web-to-local bridge.
 
 ## Included
 

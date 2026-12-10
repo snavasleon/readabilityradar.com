@@ -16,7 +16,10 @@ const cases=[
  ['symbols','% € $ @ + £ ≠ ≥',1,8,8],
  ['numbers','12 300 45',1,3,3],
  ['known_abbreviations','Sra Dr Av etc fig vg pta',1,7,7],
- ['abbreviation_period','Dr. La casa.',2,3,4],
+ ['honorific_abbreviation','El Dr. García llega hoy.',1,5,8],
+ ['inline_abbreviation','Se incluyen libros, revistas, etc. para la biblioteca.',1,8,17],
+ ['opening_question','Si tienes dudas, ¿puedes llamar…?',1,5,9],
+ ['time_expression','a las 10:30 y cierra a las 14:00',1,10,11],
  ['compound','teórico-práctico',1,1,7],
  ['hiatus','día país idea realidad',1,4,11],
  ['diphthongs','tierra ciudad',1,2,4],
@@ -32,8 +35,25 @@ const longParagraph=`Primera frase. ${'Palabra '.repeat(120)}Última frase.`.rep
 const paragraphs=core.extractTextBlocks(`<article><p>${longParagraph}</p><p>Párrafo independiente.</p></article>`);
 assert.equal(JSON.stringify(paragraphs),JSON.stringify([longParagraph,'Párrafo independiente.']));
 assert.equal(JSON.stringify(core.extractTextBlocks('<main><p>Aviso repetido.</p><p>Aviso repetido.</p></main>')),JSON.stringify(['Aviso repetido.','Aviso repetido.']));
+assert.deepEqual(core.extractTextBlocks('<main><p>Uno dos tres<p>Cuatro cinco seis</main>'),['Uno dos tres','Cuatro cinco seis']);
+assert.equal(core.extractVisibleText('<main><p>Uno dos tres<p>Cuatro cinco seis</main>'),'Uno dos tres Cuatro cinco seis');
 assert.equal(JSON.stringify(core.extractTextBlocks('<header><p>Menú.</p></header><main><p>Contenido.</p></main><footer><p>Pie.</p></footer>')),JSON.stringify(['Menú.','Contenido.']));
+assert.deepEqual(
+ core.extractTextBlocks('<main><div id="cookie-banner"><p>Usamos cookies para mejorar su experiencia.</p></div><div class="main-menu"><p>Inicio y contacto.</p></div><p>Contenido editorial para analizar.</p></main>'),
+ ['Contenido editorial para analizar.'],
+);
 assert.equal(JSON.stringify(core.extractTextBlocks('<main><div>Texto sin párrafo semántico.</div></main>')),JSON.stringify([]));
+const mixedHtml='<main><p>Este contenido en español explica la investigación, la universidad y los estudiantes con palabras suficientes para una prueba metodológica clara y reproducible.</p><p>This English paragraph contains enough words to be eligible for a full readability calculation and it deliberately makes the page linguistically mixed for testing.</p></main>';
+const mixedEnglish=await core.analyzeHtmlContent({html:mixedHtml,url:'https://example.test/mixed',language:'en',minFragmentWords:10});
+assert.equal(mixedEnglish.pageScoreEligible,false);
+assert.equal(mixedEnglish.fullTextScore,null);
+assert.equal(mixedEnglish.scoreBasis,'selected_language_paragraphs');
+assert.equal(mixedEnglish.extraction.languageStatus,'mixed');
+const mostlySpanishHtml='<main><p>Este primer párrafo en español explica la investigación universitaria con un lenguaje claro para estudiantes y personal interesado.</p><p>El segundo párrafo describe los resultados y la formación con ejemplos relevantes para facilitar una lectura comprensible.</p><p>El tercer párrafo añade contexto sobre la universidad, las personas participantes y los objetivos principales de la evaluación.</p><p>This short English notice is retained only to test mixed-language handling.</p></main>';
+const mostlySpanish=await core.analyzeHtmlContent({html:mostlySpanishHtml,url:'https://example.test/mostly-es',language:'es',minFragmentWords:10});
+assert.equal(mostlySpanish.pageScoreEligible,true);
+assert.equal(mostlySpanish.scoreBasis,'selected_language_paragraphs');
+assert.ok(Number.isFinite(mostlySpanish.fullTextScore));
 assert.equal(core.assertSupportedHtmlSize('a'.repeat(6000000)).length,6000000);
 assert.throws(()=>core.assertSupportedHtmlSize('a'.repeat(6000001)),/PAGE_HTML_TOO_LARGE/);
 const pool=Array.from({length:40},(_,i)=>({text:`Fragment ${i}`,score:i,fragmentId:String(i)}));
@@ -45,5 +65,5 @@ assert.equal(core.sampleFragments([...pool.slice(0,3),{...pool[0],fragmentId:'sa
 const coverage=new Set();for(let i=0;i<100;i++)core.sampleFragments(pool,10,String(i)).forEach(f=>coverage.add(f.fragmentId));assert.equal(coverage.size,40);
 const headers=Object.keys(results[0]);const csv=[headers,...results.map(r=>headers.map(h=>r[h]))].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
 await fs.writeFile(new URL('processing-tests.csv',import.meta.url),'\uFEFF'+csv);
-await fs.writeFile(new URL('test-summary.json',import.meta.url),JSON.stringify({server_sha256:sha256,core_sha256:coreSha256,processing_sha256:processingSha256.es,processing_cases:results.length,classification_boundaries:9,paragraph_integrity:'passed: complete semantic paragraphs only; no sentence-based split or container fallback; repeated paragraphs preserved',content_boundaries:'passed: navigation and footer excluded; a header paragraph is retained because it can contain page-hero prose; pages above the 6,000,000-character technical limit fail rather than truncate',random_sampling:'passed: seed, score/order invariance, uniqueness, small pool, coverage',external_inflesz:'pending'},null,2));
-console.log(`PASS: ${results.length} documented/convention cases; 9 category boundaries; full semantic paragraphs; non-truncation boundary; unbiased-by-score sampling invariants.`);
+await fs.writeFile(new URL('test-summary.json',import.meta.url),JSON.stringify({server_sha256:sha256,core_sha256:coreSha256,processing_sha256:processingSha256.es,processing_cases:results.length,classification_boundaries:9,paragraph_integrity:'passed: complete semantic paragraphs, including HTML implied paragraph closures; no sentence-based split or container fallback; repeated paragraphs preserved',content_boundaries:'passed: navigation, footer, hidden content and common consent/menu containers excluded; a header paragraph is retained because it can contain page-hero prose; pages above the 6,000,000-character technical limit fail rather than truncate',language_handling:'passed: mixed-language pages do not receive a page score unless the selected language accounts for at least 80% of recognised paragraph text',random_sampling:'passed: seed, score/order invariance, uniqueness, small pool, coverage',external_inflesz:'pending'},null,2));
+console.log(`PASS: ${results.length} documented/convention cases; 9 category boundaries; semantic paragraphs, content exclusions and mixed-language safeguards; non-truncation boundary; unbiased-by-score sampling invariants.`);

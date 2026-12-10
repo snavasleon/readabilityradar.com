@@ -121,7 +121,8 @@ async function analyzePage(item, language, minWords, minFragmentWords, core, loc
     pageId = processed.pageId;
     const title = processed.title || item.url;
     const { stats, fragments, extraction, detectedPageLanguage, fullTextScore } = processed;
-    if (!fragments.length && detectedPageLanguage !== language) {
+    if (!processed.pageScoreEligible) {
+      const mixed = extraction.languageStatus === 'mixed';
       return {
         ...(await pageBase(item, title, core)),
         url: fetched.url,
@@ -129,12 +130,18 @@ async function analyzePage(item, language, minWords, minFragmentWords, core, loc
         statusLabel: language === 'es' ? 'descartada' : 'discarded',
         exclusionCategory: 'language',
         reason: language === 'es'
-          ? `El idioma del texto (${detectedPageLanguage === 'unknown' ? 'no identificado' : detectedPageLanguage}) no coincide con el idioma seleccionado.`
-          : `Text language (${detectedPageLanguage === 'unknown' ? 'not identified' : detectedPageLanguage}) does not match the selected language.`,
+          ? (mixed
+              ? 'El idioma elegido no alcanza el 80 % del texto de párrafos reconocido, por lo que no se ha calculado una puntuación de página.'
+              : `El idioma del texto (${detectedPageLanguage === 'unknown' ? 'no identificado' : detectedPageLanguage}) no coincide con el idioma seleccionado.`)
+          : (mixed
+              ? 'The selected language does not account for at least 80% of recognised paragraph text, so no page-level score was calculated.'
+              : `Text language (${detectedPageLanguage === 'unknown' ? 'not identified' : detectedPageLanguage}) does not match the selected language.`),
         ...stats,
         score: null,
         level: '-',
-        fragments,
+        scoreBasis: 'language_mismatch',
+        fullTextScore: null,
+        fragments: [],
         extraction,
       };
     }
@@ -143,13 +150,19 @@ async function analyzePage(item, language, minWords, minFragmentWords, core, loc
       url: fetched.url,
       status: 'analyzed',
       statusLabel: language === 'es' ? 'analizada' : 'analyzed',
-      reason: stats.words < minWords ? shortReason(language, stats.words) : '',
+      reason: stats.words < minWords
+        ? shortReason(language, stats.words)
+        : processed.scoreBasis === 'selected_language_paragraphs'
+          ? (language === 'en'
+              ? 'Mixed-language page: the score uses only paragraphs identified as English.'
+              : 'Página con varios idiomas: la puntuación usa solo los párrafos identificados como español.')
+          : '',
       ...stats,
       score: core.round1(fullTextScore),
       rawScore: fullTextScore,
       fullTextScore: core.round1(fullTextScore),
       level: core.levelForScore(fullTextScore, language),
-      scoreBasis: 'full_page_text',
+      scoreBasis: processed.scoreBasis,
       contentFingerprint: processed.contentFingerprint,
       extraction,
       fragments,

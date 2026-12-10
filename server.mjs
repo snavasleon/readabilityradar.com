@@ -11,6 +11,7 @@ import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { createReadabilityCore, MAX_HTML_CHARS, processingFingerprintMaterial } from './public/core/readability-core.mjs';
+import { parseRobotsTxt, robotsFailurePolicy } from './lib/robots-policy.mjs';
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
 const publicDir = join(rootDir, 'public');
@@ -25,6 +26,9 @@ const readabilityCore = createReadabilityCore({
 });
 const execFileAsync = promisify(execFile);
 const analysisJobs = new Map();
+const hostRequestSchedule = new Map();
+const hostCrawlDelays = new Map();
+const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.2 (+https://readabilityradar.com/; local readability analysis)';
 const REMOTE_BRIDGE_ORIGINS = new Set([
   'https://readabilityradar.com',
   'https://www.readabilityradar.com',
@@ -48,7 +52,10 @@ const LIMITS = {
   // An exact page may need one network retrieval plus a local-browser render.
   // It is deliberately independent from the former multi-page deadline.
   exactPageAnalysisBudgetMs: 40000,
-  maxAnalysisConcurrency: 8,
+  // Full-domain audits deliberately use one page request at a time. This is
+  // slower, but avoids sending bursts of requests to somebody else's server.
+  maxAnalysisConcurrency: 1,
+  minHostRequestIntervalMs: 750,
   // Modern home pages can legitimately grow after client-side rendering. The complete document is accepted or rejected; it is never truncated.
   maxHtmlChars: MAX_HTML_CHARS,
 };
@@ -572,7 +579,7 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
     const origin = new URL(url).origin;
     if (!robotsPolicies.has(origin)) {
       const remaining = remainingDiscoveryMs();
-      if (remaining <= 0) return { available: false, sitemapUrls: [], isAllowed: () => false };
+      if (remaining <= 0) return robotsFailurePolicy(new Error('ROBOTS_TIME_LIMIT'));
       robotsPolicies.set(origin, await fetchRobotsPolicy(origin, remaining, requestPolicy));
     }
     return robotsPolicies.get(origin);
@@ -600,7 +607,7 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
       selectionReason: reasons[sourceKey],
       mandatory,
       eligible: allowed,
-      exclusionReason: allowed ? '' : (language === 'en' ? 'Excluded by robots.txt for this crawler.' : 'Excluida por robots.txt para este rastreador.'),
+      exclusionReason: allowed ? '' : robotsExclusionReason(knownPolicy, language),
       section: sectionForUrl(url, start.hostname),
       depth,
       domainKey,
@@ -620,7 +627,12 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
   for (const exactUrl of exactUrls) {
     try { if (scope.includes(new URL(exactUrl))) register(exactUrl, 'required', 0, true); } catch { /* Input validation already ran. */ }
   }
-  const sitemapResult = await discoverSitemapLinks(start.origin, robots.sitemapUrls, scope, robots, discoveryDeadline, requestPolicy);
+  // A robots.txt endpoint that is unreachable must temporarily stop the crawl,
+  // including guessed sitemap endpoints.  Continuing with /sitemap.xml would
+  // defeat the conservative policy for 5xx and network failures.
+  const sitemapResult = robots.isAllowed(start)
+    ? await discoverSitemapLinks(start.origin, robots.sitemapUrls, scope, robots, discoveryDeadline, requestPolicy)
+    : { links: [], visited: 0, limitReached: false, timeLimitReached: false };
   if (sitemapResult.limitReached) partialReasons.add('sitemap_candidate_limit');
   if (sitemapResult.timeLimitReached) partialReasons.add('crawl_time_limit');
   for (const href of sitemapResult.links) register(href, 'sitemap', 0);
@@ -637,7 +649,7 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
       if (!policy.isAllowed(new URL(current.url))) {
         const candidate = candidateMap.get(current.key);
         candidate.eligible = false;
-        candidate.exclusionReason = language === 'en' ? 'Excluded by this host’s robots.txt for this crawler.' : 'Excluida por el robots.txt de este host para este rastreador.';
+        candidate.exclusionReason = robotsExclusionReason(policy, language);
         continue;
       }
       const html = await fetchHtml(current.url, remainingDiscoveryMs(), requestPolicy);
@@ -672,7 +684,7 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
     const policy = await policyFor(candidate.url);
     if (!policy.isAllowed(new URL(candidate.url))) {
       candidate.eligible = false;
-      candidate.exclusionReason = language === 'en' ? 'Excluded by this host’s robots.txt for this crawler.' : 'Excluida por el robots.txt de este host para este rastreador.';
+      candidate.exclusionReason = robotsExclusionReason(policy, language);
     }
   }
   const sections = new Map();
@@ -690,6 +702,7 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
       startUrl: start.href,
       includeRelatedSubdomains,
       robotsAvailable: robots.available,
+      robotsStatus: robots.status,
       robotsBlocked: discovered.filter((candidate) => !candidate.eligible).length,
       sitemapUrlsChecked: sitemapResult.visited,
       sitemapLinks: sitemapResult.links.length,
@@ -995,7 +1008,8 @@ async function analyzePage(candidate, language, minWords, minFragmentWords, exac
     const pageLanguage = processed.detectedPageLanguage;
     const fragments = processed.fragments;
     const extraction = processed.extraction;
-    if (!fragments.length && pageLanguage !== language) {
+    if (!processed.pageScoreEligible) {
+      const mixed = extraction.languageStatus === 'mixed';
       return {
         ...publicCandidate,
         pageId,
@@ -1004,13 +1018,19 @@ async function analyzePage(candidate, language, minWords, minFragmentWords, exac
         statusLabel: language === 'en' ? 'discarded' : 'descartada',
         exclusionCategory: 'language',
         reason: language === 'en'
-          ? `Text language (${pageLanguage === 'unknown' ? 'not identified' : pageLanguage}) does not match the selected language.`
-          : `El idioma del texto (${pageLanguage === 'unknown' ? 'no identificado' : pageLanguage}) no coincide con el idioma seleccionado.`,
+          ? (mixed
+              ? 'The selected language does not account for at least 80% of recognised paragraph text, so no page-level score was calculated.'
+              : `Text language (${pageLanguage === 'unknown' ? 'not identified' : pageLanguage}) does not match the selected language.`)
+          : (mixed
+              ? 'El idioma elegido no alcanza el 80 % del texto de párrafos reconocido, por lo que no se ha calculado una puntuación de página.'
+              : `El idioma del texto (${pageLanguage === 'unknown' ? 'no identificado' : pageLanguage}) no coincide con el idioma seleccionado.`),
         words: stats.words,
         sentences: stats.sentences,
         syllables: stats.syllables,
         score: null,
         level: '-',
+        scoreBasis: 'language_mismatch',
+        fullTextScore: null,
         fragments: [],
         extraction,
       };
@@ -1028,14 +1048,18 @@ async function analyzePage(candidate, language, minWords, minFragmentWords, exac
         ? shortPageReason(language, stats.words, html.length, renderedFallbackUsed)
         : renderedFallbackUsed
           ? renderedPageReason(language, renderReason)
-        : '',
+          : processed.scoreBasis === 'selected_language_paragraphs'
+            ? (language === 'en'
+                ? 'Mixed-language page: the score uses only paragraphs identified as English.'
+                : 'Página con varios idiomas: la puntuación usa solo los párrafos identificados como español.')
+            : '',
       words: stats.words,
       sentences: stats.sentences,
       syllables: stats.syllables,
       score: round1(pageScore),
       rawScore: pageScore,
       level: levelForScore(pageScore, language),
-      scoreBasis: 'full_page_text',
+      scoreBasis: processed.scoreBasis,
       fullTextScore: round1(fullTextScore),
       contentFingerprint: processed.contentFingerprint,
       extraction,
@@ -1135,6 +1159,37 @@ function shortPageReason(language, words, htmlChars, renderedFallbackUsed = fals
     : `Página breve: ${words} palabras. Se muestran métricas, pero conviene interpretarlas con cautela.${dynamicHint}${renderedHint}`;
 }
 
+function registerRobotsCrawlDelay(origin, crawlDelayMs) {
+  const delay = Number(crawlDelayMs);
+  if (!Number.isFinite(delay) || delay <= 0) return;
+  hostCrawlDelays.set(origin, delay);
+  // The robots request is itself a request to this host.  The next request
+  // must wait from the point at which that policy was obtained, not merely
+  // from the request's start time.
+  const now = Date.now();
+  const next = hostRequestSchedule.get(origin) ?? now;
+  hostRequestSchedule.set(origin, Math.max(next, now + delay));
+}
+
+async function waitForHostRequestSlot(value, requestPolicy = {}, maxWaitMs = Infinity) {
+  if (requestPolicy.skipCrawlPoliteness) return;
+  let origin;
+  try { origin = new URL(value).origin; } catch { return; }
+  const now = Date.now();
+  const configuredDelay = hostCrawlDelays.get(origin) ?? 0;
+  const interval = Math.max(LIMITS.minHostRequestIntervalMs, configuredDelay);
+  const next = hostRequestSchedule.get(origin) ?? now;
+  const scheduledAt = Math.max(now, next);
+  const waitMs = scheduledAt - now;
+  // Never send a request earlier than a declared Crawl-delay. If respecting
+  // it would outlive the caller's deadline, stop this run as partial instead.
+  if (waitMs > maxWaitMs) throw new Error('DISCOVERY_TIME_LIMIT');
+  hostRequestSchedule.set(origin, scheduledAt + interval);
+  if (waitMs > 0) {
+    await new Promise(resolve => setTimeout(resolve, waitMs));
+  }
+}
+
 async function fetchHtml(url, timeoutMs = LIMITS.fetchTimeoutMs, requestPolicy = {}) {
   return fetchText(url, 'text/html,application/xhtml+xml', (contentType) =>
     !contentType || contentType.includes('text/html') || contentType.includes('application/xhtml')
@@ -1143,7 +1198,12 @@ async function fetchHtml(url, timeoutMs = LIMITS.fetchTimeoutMs, requestPolicy =
 
 async function fetchText(url, accept, isAllowedContentType = () => true, timeoutMs = LIMITS.fetchTimeoutMs, requestPolicy = {}) {
   if (timeoutMs <= 0) throw new Error('DISCOVERY_TIME_LIMIT');
-  const budgetMs = Math.min(LIMITS.fetchTimeoutMs, timeoutMs);
+  const totalBudgetMs = Number.isFinite(timeoutMs) ? timeoutMs : Infinity;
+  const startedAt = Date.now();
+  await waitForHostRequestSlot(url, requestPolicy, totalBudgetMs);
+  const remainingTotalMs = totalBudgetMs === Infinity ? Infinity : totalBudgetMs - (Date.now() - startedAt);
+  if (remainingTotalMs <= 0) throw new Error('DISCOVERY_TIME_LIMIT');
+  const budgetMs = Math.min(LIMITS.fetchTimeoutMs, remainingTotalMs);
   // A browser request from the public edition reaches this local service over
   // Private Network Access. Give it a separate transport: each connection is
   // pinned to an address we have just resolved and checked. This prevents a
@@ -1152,7 +1212,6 @@ async function fetchText(url, accept, isAllowedContentType = () => true, timeout
   if (requestPolicy.publicBridge) {
     return fetchPublicBridgeText(url, accept, isAllowedContentType, budgetMs);
   }
-  const startedAt = Date.now();
   const target = new URL(url);
   const maxRedirects = 0;
   for (let redirects = 0; redirects <= maxRedirects; redirects += 1) {
@@ -1162,7 +1221,7 @@ async function fetchText(url, accept, isAllowedContentType = () => true, timeout
       const response = await awaitWithTimeout(fetch(target, {
         signal: controller.signal,
         headers: {
-          'user-agent': 'WebReadabilityRadar/1.1.1 (+local readability analysis)',
+          'user-agent': CRAWLER_USER_AGENT,
           accept,
         },
         redirect: 'follow',
@@ -1216,7 +1275,7 @@ function requestPinnedPublicTarget(target, accept, timeoutMs) {
       ...(url.protocol === 'https:' ? { servername: hostname } : {}),
       headers: {
         host: url.host,
-        'user-agent': 'WebReadabilityRadar/1.1.1 (+local readability analysis)',
+        'user-agent': CRAWLER_USER_AGENT,
         accept,
       },
     });
@@ -1419,42 +1478,25 @@ function findExecutableOnPath(names) {
 async function fetchRobotsPolicy(origin, timeoutMs = LIMITS.fetchTimeoutMs, requestPolicy = {}) {
   try {
     const text = await fetchText(new URL('/robots.txt', origin).href, 'text/plain,*/*', () => true, timeoutMs, requestPolicy);
-    return parseRobotsTxt(text);
-  } catch {
-    return { available: false, sitemapUrls: [], isAllowed: () => true };
+    const policy = parseRobotsTxt(text);
+    registerRobotsCrawlDelay(origin, policy.crawlDelayMs);
+    return policy;
+  } catch (error) {
+    const policy = robotsFailurePolicy(error);
+    registerRobotsCrawlDelay(origin, policy.crawlDelayMs);
+    return policy;
   }
 }
 
-function parseRobotsTxt(text) {
-  const groups = [];
-  const sitemapUrls = [];
-  let current = null;
-  for (const rawLine of String(text).split(/\r?\n/)) {
-    const line = rawLine.replace(/#.*/, '').trim();
-    if (!line) continue;
-    const match = line.match(/^([^:]+):\s*(.*)$/);
-    if (!match) continue;
-    const key = match[1].trim().toLowerCase();
-    const value = match[2].trim();
-    if (key === 'sitemap' && value) { sitemapUrls.push(value); continue; }
-    if (key === 'user-agent') { current = { agents: [value.toLowerCase()], rules: [] }; groups.push(current); continue; }
-    if ((key === 'allow' || key === 'disallow') && current) current.rules.push({ allow: key === 'allow', path: value });
+function robotsExclusionReason(policy, language) {
+  if (policy?.status === 'unreachable') {
+    return language === 'en'
+      ? 'Excluded because robots.txt could not be reached safely; the crawl is temporarily paused for this host.'
+      : 'Excluida porque robots.txt no se pudo consultar de forma segura; el rastreo se pausa temporalmente para este host.';
   }
-  const exact = groups.filter((group) => group.agents.includes('webreadabilityradar'));
-  const wildcard = groups.filter((group) => group.agents.includes('*'));
-  const active = exact.length ? exact : wildcard;
-  const rules = active.flatMap((group) => group.rules).filter((rule) => rule.path);
-  return {
-    available: true,
-    sitemapUrls: uniqueUrlStrings(sitemapUrls),
-    isAllowed(url) {
-      const path = `${url.pathname}${url.search}`;
-      const matching = rules.filter((rule) => path.startsWith(rule.path));
-      if (!matching.length) return true;
-      matching.sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
-      return matching[0].allow;
-    },
-  };
+  return language === 'en'
+    ? 'Excluded by this host’s robots.txt for this crawler.'
+    : 'Excluida por el robots.txt de este host para este rastreador.';
 }
 
 async function discoverSitemapLinks(origin, declaredSitemaps, scope, robots, deadline = Infinity, requestPolicy = {}) {

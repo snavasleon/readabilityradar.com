@@ -1386,7 +1386,7 @@ function renderCriteria(dictionary) {
 function metricCard(label, value, detail) {
   const dictionary = STRINGS[language];
   const analysisIsEnglish = (lastResult?.language ?? analysisLanguage) === 'en';
-  const help = label === dictionary.lowThreshold ? (language === 'es' ? `Porcentaje de páginas analizadas con ${analysisIsEnglish ? 'Flesch inferior a 50' : 'Szigriszt inferior a 55'}. No es el porcentaje de fragmentos ni de personas con dificultades.` : `Percentage of analyzed pages with ${analysisIsEnglish ? 'Flesch below 50' : 'Szigriszt below 55'}. This is not a percentage of fragments or readers.`) : '';
+  const help = label === dictionary.lowThreshold ? (language === 'es' ? `Porcentaje de páginas analizadas con ${analysisIsEnglish ? 'Flesch inferior a 60' : 'Szigriszt inferior a 55'}. No es el porcentaje de fragmentos ni de personas con dificultades.` : `Percentage of analyzed pages with ${analysisIsEnglish ? 'Flesch below 60' : 'Szigriszt below 55'}. This is not a percentage of fragments or readers.`) : '';
   return `<article class="metric-card"><span>${escapeHtml(label)} ${help ? infoHelp(help) : ''}</span><strong>${escapeHtml(value)}</strong><small>${escapeHtml(detail)}</small></article>`;
 }
 
@@ -1587,6 +1587,11 @@ function donutSegments(counts) {
 
 function pageCard(page, dictionary) {
   const labels = analysisLabels();
+  const languageNote = page.extraction?.languageStatus === 'mixed_selected'
+    ? (language === 'es'
+        ? ` Página con varios idiomas: la puntuación usa solo los párrafos en español (${Math.round((page.extraction.selectedLanguageShare ?? 0) * 100)} % del texto de párrafos reconocido).`
+        : ` Mixed-language page: the score uses only English paragraphs (${Math.round((page.extraction.selectedLanguageShare ?? 0) * 100)}% of recognised paragraph text).`)
+    : '';
   return `
     <article class="page-card">
       <h3>${externalLink(page.url, page.title || page.url)}</h3>
@@ -1605,7 +1610,7 @@ function pageCard(page, dictionary) {
         ${scoreDatum(labels.score, page.status === 'analyzed' ? page.score : '-', page.level)}
         ${datum(labels.level, page.status === 'analyzed' ? severityForReading(page.score, page.level).action : '-')}
       </div>
-      ${page.extraction ? `<details><summary>${language === 'es' ? 'Extracción y exclusiones' : 'Extraction and exclusions'}</summary><p>${language === 'es' ? `Bloques: ${page.extraction.blocksDetected}. Elegibles: ${page.extraction.eligible}. Excluidos por idioma: ${page.extraction.languageExcluded}; por longitud: ${page.extraction.lengthExcluded}; duplicados: ${page.extraction.duplicateParagraphsExcluded ?? 0}.` : `Blocks: ${page.extraction.blocksDetected}. Eligible: ${page.extraction.eligible}. Excluded by language: ${page.extraction.languageExcluded}; by length: ${page.extraction.lengthExcluded}; duplicates: ${page.extraction.duplicateParagraphsExcluded ?? 0}.`}</p></details>` : ''}
+      ${page.extraction ? `<details><summary>${language === 'es' ? 'Extracción y exclusiones' : 'Extraction and exclusions'}</summary><p>${language === 'es' ? `Bloques: ${page.extraction.blocksDetected}. Elegibles: ${page.extraction.eligible}. Excluidos por idioma: ${page.extraction.languageExcluded}; por longitud: ${page.extraction.lengthExcluded}; duplicados: ${page.extraction.duplicateParagraphsExcluded ?? 0}.` : `Blocks: ${page.extraction.blocksDetected}. Eligible: ${page.extraction.eligible}. Excluded by language: ${page.extraction.languageExcluded}; by length: ${page.extraction.lengthExcluded}; duplicates: ${page.extraction.duplicateParagraphsExcluded ?? 0}.`}${languageNote}</p></details>` : ''}
       ${page.reason ? `<details><summary>${language === 'es' ? 'Nota técnica' : 'Technical note'}</summary><p>${escapeHtml(page.reason)}</p></details>` : ''}
     </article>
   `;
@@ -1794,16 +1799,23 @@ function trafficCounts(result) {
 function lowThreshold(result) {
   const pages = result.pages.filter((page) => page.status === 'analyzed');
   if (!pages.length) return '-';
-  const threshold = result.language === 'en' ? 50 : 55;
+  const threshold = difficultyThreshold(result.language);
   return `${Math.round((pages.filter((page) => page.score < threshold).length / pages.length) * 100)}%`;
 }
 
+function difficultyThreshold(language) {
+  // Match the first amber/orange difficulty band shown in the traffic light.
+  // The export must not call a paragraph "not below threshold" while the
+  // interface simultaneously marks it as requiring review.
+  return language === 'en' ? 60 : 55;
+}
+
 function thresholdLabel() {
-  return (lastResult?.language ?? analysisLanguage) === 'en' ? 'Flesch < 50' : 'Szigriszt < 55';
+  return (lastResult?.language ?? analysisLanguage) === 'en' ? 'Flesch < 60' : 'Szigriszt < 55';
 }
 
 function shortThresholdLabel() {
-  return (lastResult?.language ?? analysisLanguage) === 'en' ? 'Flesch<50' : 'Szigriszt<55';
+  return (lastResult?.language ?? analysisLanguage) === 'en' ? 'Flesch<60' : 'Szigriszt<55';
 }
 
 function bindDownloads() {
@@ -2034,7 +2046,7 @@ function downloadSampling(result) {
 
 function pageRows(result) {
   const dictionary = STRINGS.en;
-  const threshold = result.language === 'en' ? 50 : 55;
+  const threshold = difficultyThreshold(result.language);
   return [
     ['page_id', 'traffic_light', 'recommended_action', 'plain_explanation', 'url', 'title', 'status', 'source', 'discovery_sources', 'section', 'depth', 'selection_method', 'selection_reason', 'reason', 'words', 'sentences', 'syllables', 'metric', 'score', 'level', 'score_basis', 'full_text_score', 'below_threshold', 'threshold'],
     ...result.pages.map((page) => {
@@ -2046,7 +2058,7 @@ function pageRows(result) {
 
 function fragmentRows(result) {
   const dictionary = STRINGS.en;
-  const threshold = result.language === 'en' ? 50 : 55;
+  const threshold = difficultyThreshold(result.language);
   return [
     ['fragment_id', 'page_id', 'traffic_light', 'recommended_action', 'plain_explanation', 'page_url', 'page_title', 'fragment_rank_in_page', 'words', 'sentences', 'syllables', 'metric', 'score', 'level', 'below_threshold', 'threshold', 'source_link', 'fragment_text'],
     ...[...result.fragments].sort(compareFragmentDifficulty).map((fragment) => {
@@ -2091,12 +2103,12 @@ function readmeRows(result) {
     ['Pages', 'sentences', 'Total sentences extracted from the page text used for analysis.'],
     ['Pages', 'syllables', 'Estimated syllable count used by the readability formula.'],
     ['Pages', 'metric', 'Readability metric used: Szigriszt-Pazos / INFLESZ for Spanish or Flesch Reading Ease for English.'],
-    ['Pages', 'score', 'Page readability score calculated from the total words, sentences, and syllables extracted from the complete page text. Negative values are allowed.'],
+    ['Pages', 'score', 'Page readability score calculated from eligible text in the selected language. For a substantially mixed-language page, no page score is issued; when the selected language is clearly dominant, only its recognised paragraphs are scored. Negative values are allowed.'],
     ['Pages', 'level', 'Readability category associated with the page score.'],
-    ['Pages', 'score_basis', 'How the page score was calculated. Current value: full_page_text.'],
-    ['Pages', 'full_text_score', 'Readability score calculated from the full extracted page text; it is the page score.'],
-    ['Pages', 'below_threshold', 'TRUE when the page score is below the configured difficulty threshold.'],
-    ['Pages', 'threshold', 'Numeric threshold used for the below_threshold flag.'],
+    ['Pages', 'score_basis', 'How the page score was calculated: full_page_text, selected_language_paragraphs, language_mismatch, or duplicate_content_excluded.'],
+    ['Pages', 'full_text_score', 'The unrounded page score. It uses full eligible page text or, for a clearly dominant language in a mixed page, recognised paragraphs in the selected language.'],
+    ['Pages', 'below_threshold', 'TRUE when the page score is below the same difficulty boundary represented by the amber/orange traffic-light categories.'],
+    ['Pages', 'threshold', 'Numeric boundary used for below_threshold: 55 for Spanish and 60 for English.'],
     ['Fragments', 'fragment_id', 'Stable identifier for a fragment. It includes the page_id and a fragment number/hash.'],
     ['Fragments', 'page_id', 'Identifier of the page where the fragment was found.'],
     ['Fragments', 'traffic_light', 'Combined red/yellow/green review signal for this fragment.'],
