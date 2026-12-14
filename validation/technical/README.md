@@ -9,7 +9,8 @@ validation of the underlying readability formula.
 - `test-processing.mjs` checks documented Spanish tokenisation, sentence and
   syllable conventions, category boundaries, HTML-implied paragraph closures,
   common consent/menu exclusions, mixed-language and unsupported-language
-  safeguards, the HTML size boundary, and score-independent fragment sampling.
+  safeguards, short unconfirmed interface microcopy, the HTML size boundary,
+  and score-independent fragment sampling.
 - `test-edition-parity.mjs` compares the local and browser-safe core on Spanish
   and English easy/difficult corpora, the public demo pages, and synthetic
   decimal, URL, navigation/footer and hiatus cases. It also checks that the
@@ -17,13 +18,16 @@ validation of the underlying readability formula.
   it.
 - `test-local-bridge-security.mjs` starts the local engine and checks the
   loopback bridge, static demo routes, public-web restrictions, current
-  processing fingerprints and the absence of the old 30-second multi-page
-  deadline for one exact page or local HTML file.
+  processing fingerprints, the absence of the old 30-second multi-page
+  deadline for one exact page or local HTML file, and the rule that a request
+  arriving from the public website cannot trigger local browser rendering.
 - `test-robots-policy.mjs` checks adjacent `User-agent` groups, wildcard and
   end-anchor rules, Allow/Disallow specificity, `Crawl-delay`, and the
   conservative handling of 5xx and network failures.
 - `test-export-thresholds.mjs` checks that the English traffic light, summary
-  and CSV export share the same Flesch difficulty boundary (60).
+  and CSV export share the same Flesch difficulty boundary (60), that the
+  Methodology tab uses the exact Flesch category names, and that no retired
+  random-sampling label remains in the export documentation.
 - `load-core.mjs` loads the same browser-safe core and exact syllable
   dictionaries used by both editions. Its fingerprints identify the server
   source, core source and language-specific calculation material.
@@ -42,6 +46,15 @@ validation of the underlying readability formula.
   `../../public/syllable-validation.json` are the versioned report snapshots.
   They are valid only when their `processing_sha256` matches the shared core
   and language dictionary in the edition that produced the report.
+
+The Spanish index-comparison material is a controlled synthetic corpus, not a
+representative collection of real webpages. Its 100 records contain 99 texts
+without accented characters, 61 texts below the operational 30-word fragment
+threshold, and sparse middle-difficulty coverage. It can support regression
+checking only. It must not be used to claim validation of the whole webpage
+workflow. `EASY-034` has a recorded Radar/INFLESZ difference of 12.4567 points;
+its syllable/reference-processing cause has not been independently reproduced
+because the exact external INFLESZ execution has not yet been rerun.
 
 ## Reproduction order
 
@@ -72,9 +85,11 @@ colon, URLs, decimal values and documented common abbreviations are explicit
 implementation decisions. Changing them requires an author decision and a
 fresh validation run before new evidence can be attributed to the project.
 
-Pages with a declared or detected unsupported language, or an unconfirmed
-paragraph language, do not receive a score. A Spanish-English mixed page can
-receive a score only when the selected language accounts for at least 80% of
-paragraph text; only that language's paragraphs are used. Common consent/menu
-exclusions are intentionally conservative heuristics; the exact fragments
-remain visible in the report for human review.
+Pages with a declared or detected unsupported language, or a material
+unconfirmed paragraph language (four or more lexical words), do not receive a
+score. Isolated unconfirmed interface microcopy of fewer than four words does
+not determine the page language and does not create a fragment. A
+Spanish-English mixed page can receive a score only when the selected language
+accounts for at least 80% of paragraph text; only that language's paragraphs
+are used. Common consent/menu exclusions are intentionally conservative
+heuristics; the exact fragments remain visible in the report for human review.

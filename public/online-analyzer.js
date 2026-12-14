@@ -286,7 +286,7 @@ async function makeResult({ language, scope, candidates, selected, pages, domain
     samplingFrame,
     criteria: {
       maxPages: input.maxPages === 'all' ? MAX_PAGES : bounded(input.maxPages, 12, 1, MAX_PAGES),
-      samplingMode: input.samplingMode === 'random' ? 'random_pages' : 'all_selected_pages',
+      samplingMode: 'all_selected_pages',
       fragmentSelection: input.fragmentLimit === 'top10' ? 'hardest_from_selected_pages' : 'all_eligible',
       eligibleFragmentCount: allFragments.length,
       selectedFragmentIds: fragments.map(item => item.fragmentId),

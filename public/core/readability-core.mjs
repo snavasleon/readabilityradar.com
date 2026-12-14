@@ -3,6 +3,13 @@
 // the same extraction, language, tokenisation and scoring rules.
 
 export const MAX_HTML_CHARS = 6_000_000;
+// A label such as "Read more", "Share" or "Compartir" contains too little
+// linguistic evidence to determine the language of an otherwise valid page.
+// It must never become a fragment, but it should not make a whole page
+// unscorable. Four lexical words are the minimum for unconfirmed text to be a
+// material language signal. Known unsupported languages remain material at any
+// length because the detector has identified their language.
+export const MIN_LANGUAGE_EVIDENCE_WORDS = 4;
 const PROCESSING_FINGERPRINT_SEPARATOR = '\n--web-readability-radar-syllable-dictionary--\n';
 
 // A validation snapshot is tied to both the code and the language dictionary
@@ -477,29 +484,38 @@ export function createReadabilityCore({
         : block.detectedLanguage,
     }));
     const selectedLanguageBlocks = blocks.filter(block => block.detectedLanguage === normalizedLanguage);
-    const otherLanguageBlocks = blocks.filter(block => block.detectedLanguage !== normalizedLanguage);
+    const incidentalUnconfirmedBlocks = blocks.filter(block =>
+      block.detectedLanguage === 'unknown' && block.stats.words < MIN_LANGUAGE_EVIDENCE_WORDS,
+    );
+    const materialOtherLanguageBlocks = blocks.filter(block =>
+      block.detectedLanguage !== normalizedLanguage && !incidentalUnconfirmedBlocks.includes(block),
+    );
     const unsupportedLanguageCodes = [...new Set([
-      ...blocks.filter(block => !['es', 'en'].includes(block.detectedLanguage)).map(block => block.detectedLanguage),
+      ...materialOtherLanguageBlocks.filter(block => !['es', 'en'].includes(block.detectedLanguage)).map(block => block.detectedLanguage),
       ...(!['es', 'en'].includes(pageLanguage) ? [pageLanguage] : []),
     ].filter(Boolean))];
     const unsupportedLanguagePresent = unsupportedLanguageCodes.length > 0;
     const selectedLanguageText = selectedLanguageBlocks.map(block => block.text).join(' ');
     const selectedLanguageWords = selectedLanguageText ? textStats(selectedLanguageText, normalizedLanguage).words : 0;
-    const otherKnownLanguageWords = otherLanguageBlocks
+    const otherKnownLanguageWords = materialOtherLanguageBlocks
       .filter(block => block.detectedLanguage !== 'unknown')
       .reduce((sum, block) => sum + block.stats.words, 0);
-    const unconfirmedLanguageWords = otherLanguageBlocks
+    const unconfirmedLanguageWords = materialOtherLanguageBlocks
       .filter(block => block.detectedLanguage === 'unknown')
+      .reduce((sum, block) => sum + block.stats.words, 0);
+    const incidentalUnconfirmedWords = incidentalUnconfirmedBlocks
       .reduce((sum, block) => sum + block.stats.words, 0);
     const paragraphWordsForEligibility = selectedLanguageWords + otherKnownLanguageWords + unconfirmedLanguageWords;
     const selectedLanguageShare = paragraphWordsForEligibility ? selectedLanguageWords / paragraphWordsForEligibility : null;
-    const mixedLanguage = selectedLanguageBlocks.length > 0 && otherLanguageBlocks.length > 0;
+    const mixedLanguage = selectedLanguageBlocks.length > 0 && materialOtherLanguageBlocks.length > 0;
     let scoreText = pageText;
     let scoreBasis = 'full_page_text';
-    // A page is never scored when it contains an unknown or unsupported
-    // language. This is intentionally conservative: Radar currently supports
-    // Spanish and English only, and must not apply either formula to another
-    // language. Spanish-English mixing is handled separately below.
+    // A page is never scored when it contains a material unconfirmed or
+    // unsupported language signal. This is intentionally conservative: Radar
+    // currently supports Spanish and English only, and must not apply either
+    // formula to another language. Incidental short UI microcopy was excluded
+    // from language eligibility above; Spanish-English mixing is handled
+    // separately below.
     let pageScoreEligible = pageLanguage === normalizedLanguage && !unsupportedLanguagePresent;
     if (mixedLanguage && !unsupportedLanguagePresent) {
       // A language-specific formula must never be applied to text detected in a
@@ -546,7 +562,9 @@ export function createReadabilityCore({
       fragments,
       extraction: {
         blocksDetected: blocks.length,
-        languageExcluded: blocks.filter(block => block.detectedLanguage !== normalizedLanguage).length,
+        languageExcluded: materialOtherLanguageBlocks.length,
+        incidentalUnconfirmedBlocks: incidentalUnconfirmedBlocks.length,
+        incidentalUnconfirmedWords,
         lengthExcluded: blocks.filter(block => block.detectedLanguage === normalizedLanguage && block.stats.words < minFragmentWords).length,
         eligible: fragments.length,
         duplicateParagraphsExcluded: fragmentCandidates.length - fragments.length,

@@ -39,6 +39,11 @@ const fixtures = [
     language: 'es',
     html: '<!doctype html><html lang="es"><head><title>Prueba aérea</title></head><body><nav>Menú que no debe contar.</nav><main><p>El precio es 3.5 euros. Consulta https://readabilityradar.com/recurso.html para información sobre el término aéreo.</p><p>Otro párrafo completo con suficiente texto para comprobar que las URL, los decimales y los hiatos reciben el mismo tratamiento en ambas ediciones de Radar.</p></main><footer>Pie que no debe contar.</footer></body></html>',
   },
+  {
+    id: 'short_unknown_microcopy',
+    language: 'en',
+    html: '<!doctype html><html lang="en"><head><title>Microcopy</title></head><body><main><p>This English paragraph gives a clear explanation of the research process for students, staff, and other readers who need to understand the published findings.</p><p>Read more</p><p>Share</p></main></body></html>',
+  },
 ];
 
 for (const fixture of fixtures) {

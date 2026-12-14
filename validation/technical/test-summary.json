@@ -1,12 +1,12 @@
 {
-  "server_sha256": "0bba2cfd625ccbfb86f683c708d2a67cb6d70ae6ae9d9df26f7eb56be1b696fa",
-  "core_sha256": "45300ad4b240749a326a6821b682876f7c259093315a995bc18b4f21d82ad066",
-  "processing_sha256": "9a24d7b0c84980296b1dc8c07c9d36a12add61078abb049fd6681a0b0a805752",
+  "server_sha256": "8983a19cef88c1b16e5a332cd9e625777064134be12c3e131700d44711a29208",
+  "core_sha256": "bdf0f79d5861f0a46964c0b6b5d39aa002a658e7b95e2aa8464a95f23a2bd065",
+  "processing_sha256": "d874e024f7488c209ee0ce02808d4b9e4ba032026f12f85fdbc320a489912dad",
   "processing_cases": 21,
   "classification_boundaries": 9,
   "paragraph_integrity": "passed: complete semantic paragraphs, including HTML implied paragraph closures; no sentence-based split or container fallback; repeated paragraphs preserved",
   "content_boundaries": "passed: navigation, footer, hidden content and common consent/menu containers excluded; a header paragraph is retained because it can contain page-hero prose; pages above the 6,000,000-character technical limit fail rather than truncate",
-  "language_handling": "passed: unsupported or unconfirmed languages do not receive a score; a Spanish-English mixed page is scored only when the selected language accounts for at least 80% of paragraph text",
+  "language_handling": "passed: unsupported or material unconfirmed languages do not receive a score; isolated unconfirmed UI microcopy of fewer than four words does not invalidate an otherwise supported page; a Spanish-English mixed page is scored only when the selected language accounts for at least 80% of paragraph text",
   "random_sampling": "passed: seed, score/order invariance, uniqueness, small pool, coverage",
   "external_inflesz": "pending"
 }

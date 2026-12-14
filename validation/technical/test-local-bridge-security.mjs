@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import net from 'node:net';
 import { createHash } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { processingFingerprintMaterial } from '../../public/core/readability-core.mjs';
+
+const serverSource = await fs.readFile(new URL('../../server.mjs', import.meta.url), 'utf8');
+assert.match(serverSource, /!requestPolicy\.publicBridge && \(exactPageMode \|\| dynamicSignals\.shouldRender\)/u);
+assert.match(serverSource, /static_public_bridge/u);
+assert.match(serverSource, /open the local edition directly to render JavaScript-only content/u);
 
 async function availablePort() {
   const server = net.createServer();
@@ -161,7 +167,7 @@ try {
   assert.equal(frenchResult.pages[0].exclusionCategory, 'language');
   assert.equal(frenchResult.pages[0].extraction.detectedPageLanguage, 'fr');
   assert.equal(frenchResult.summary.analyzed, 0);
-  console.log('PASS: local edition avoids Turnstile, serves shared demos and the shared module, keeps exact pages outside the legacy multi-page deadline, and blocks public-web requests to private network targets.');
+  console.log('PASS: local edition avoids Turnstile, serves shared demos and the shared module, keeps exact pages outside the legacy multi-page deadline, blocks public-web requests to private network targets, and keeps JavaScript rendering out of public-site bridge requests.');
 } finally {
   child.kill();
   await Promise.race([once(child, 'exit'), wait(2_000)]);

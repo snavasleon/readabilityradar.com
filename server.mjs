@@ -28,7 +28,7 @@ const execFileAsync = promisify(execFile);
 const analysisJobs = new Map();
 const hostRequestSchedule = new Map();
 const hostCrawlDelays = new Map();
-const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.3 (+https://readabilityradar.com/; local readability analysis)';
+const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.4 (+https://readabilityradar.com/; local readability analysis)';
 const REMOTE_BRIDGE_ORIGINS = new Set([
   'https://readabilityradar.com',
   'https://www.readabilityradar.com',
@@ -311,9 +311,6 @@ async function analyze(body, onProgress = () => {}, requestPolicy = {}) {
   const completeMode = body.maxPages === 'all';
   const includeRelatedSubdomains = scope === 'domain' && Boolean(body.includeRelatedSubdomains);
   const fragmentLimit = body.fragmentLimit === 'top10' ? 10 : null;
-  const randomSample = body.samplingMode === 'random' && scope === 'domain';
-  const samplingSeed = randomSample
-    ? (typeof body.samplingSeed === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(body.samplingSeed) ? body.samplingSeed : randomBytes(16).toString('hex')) : null;
   const maxPages = completeMode ? LIMITS.maxPages : boundedInteger(body.maxPages, 12, 1, LIMITS.maxPages, language === 'es' ? 'Alcance' : 'Scope');
   const minWords = boundedInteger(body.minWords, 80, 20, 2000, language === 'es' ? 'Palabras por página' : 'Page words');
   const minFragmentWords = boundedInteger(body.minFragmentWords, 30, 10, 250, language === 'es' ? 'Palabras por fragmento' : 'Fragment words');
@@ -352,7 +349,7 @@ async function analyze(body, onProgress = () => {}, requestPolicy = {}) {
       }))
     : domainDiscovery.candidates;
 
-  const selected = selectCandidates(uniqueByUrl(candidates), maxPages, samplingSeed);
+  const selected = selectCandidates(uniqueByUrl(candidates), maxPages);
   const pages = [];
   const retainedContent = new Map();
   let analysisTimeLimitReached = false;
@@ -473,8 +470,8 @@ async function analyze(body, onProgress = () => {}, requestPolicy = {}) {
           selectionMode: language === 'en' ? 'Local HTML file selected by the user' : 'Archivo HTML local indicado por el usuario',
         }]
       : scope === 'domain'
-        ? summarizeDiscoveredDomains(domainDiscovery.domains, candidates, selected, pages, language, randomSample)
-        : summarizeDomains(inputs, candidates, selected, pages, language, scope, randomSample),
+        ? summarizeDiscoveredDomains(domainDiscovery.domains, candidates, selected, pages, language)
+        : summarizeDomains(inputs, candidates, selected, pages, language, scope),
     samplingFrame: await Promise.all(candidates.map(async (candidate) => {
       const selectedCandidate = selected.find((item) => normalizeUrlKey(item.url) === normalizeUrlKey(candidate.url));
       const page = pages.find((item) => normalizeUrlKey(item.url) === normalizeUrlKey(candidate.url));
@@ -501,8 +498,7 @@ async function analyze(body, onProgress = () => {}, requestPolicy = {}) {
       maxPages,
       analysisTimeLimitReached,
       analysisTimeBudgetMs: completeMode ? null : LIMITS.fastAnalysisBudgetMs,
-      samplingMode: randomSample ? 'random_pages' : 'all_selected_pages',
-      samplingSeed,
+      samplingMode: 'all_selected_pages',
       fragmentSelection: fragmentLimit ? 'hardest_from_selected_pages' : 'all_eligible',
       eligibleFragmentCount: allFragments.length,
       selectedFragmentIds: fragments.map(fragment => fragment.fragmentId),
@@ -515,7 +511,7 @@ async function analyze(body, onProgress = () => {}, requestPolicy = {}) {
         ? (fragmentLimit
             ? (language === 'en' ? 'Detected sitemap, up to 10 hardest fragments from selected pages' : 'Sitemap detectado, hasta 10 fragmentos más difíciles de las páginas seleccionadas')
             : (language === 'en' ? 'All discovered eligible pages' : 'Todas las páginas elegibles detectadas'))
-        : randomSample ? (language === 'en' ? `Random page sample: ${selected.length} pages; up to 10 hardest fragments` : `Muestra aleatoria de páginas: ${selected.length}; hasta 10 fragmentos más difíciles`) : String(maxPages),
+        : String(maxPages),
       minWords,
       minFragmentWords,
       metric: language === 'en' ? 'Flesch Reading Ease' : 'Szigriszt-Pazos / INFLESZ',
@@ -786,38 +782,16 @@ async function legacyHomeCandidates(inputs, exactUrls, maxPages, language) {
   return uniqueByUrl(candidates).slice(0, LIMITS.maxCandidates);
 }
 
-function selectCandidates(candidates, maxPages, seed = null) {
+function selectCandidates(candidates, maxPages) {
   const eligible = candidates.filter((candidate) => candidate.eligible !== false);
   const mandatory = eligible.filter((candidate) => candidate.mandatory);
   const rest = eligible.filter((candidate) => !candidate.mandatory);
   mandatory.forEach((candidate) => { candidate.selectionMethod = 'mandatory'; });
   const selected = [...mandatory];
   if (selected.length >= maxPages) return selected;
-  if (!seed) {
-    const all = rest.slice(0, maxPages - selected.length);
-    all.forEach((candidate) => { candidate.selectionMethod = 'all_eligible'; });
-    return [...selected, ...all];
-  }
-  // Round-robin across sections so a large archive cannot take every page in a limited sample.
-  const groups = new Map();
-  for (const candidate of rest) {
-    const key = candidate.section ?? '/';
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(candidate);
-  }
-  const queues = [...groups.entries()].map(([section, members]) => ({
-    members: members.map((candidate) => ({ candidate, priority: createHash('sha256').update(`${seed}:url:${candidate.url}`).digest('hex') })).sort((a, b) => a.priority.localeCompare(b.priority)),
-    priority: createHash('sha256').update(`${seed}:section:${section}`).digest('hex'),
-    index: 0,
-  })).sort((a, b) => a.priority.localeCompare(b.priority));
-  while (selected.length < maxPages && queues.some((group) => group.index < group.members.length)) {
-    for (const group of queues) {
-      if (selected.length >= maxPages) break;
-      const item = group.members[group.index++];
-      if (item) { item.candidate.selectionMethod = 'stratified_random'; selected.push(item.candidate); }
-    }
-  }
-  return selected;
+  const all = rest.slice(0, maxPages - selected.length);
+  all.forEach((candidate) => { candidate.selectionMethod = 'all_eligible'; });
+  return [...selected, ...all];
 }
 
 function compareFragmentDifficulty(a,b) {
@@ -851,7 +825,7 @@ function sectionForUrl(url, startHost) {
   return readabilityCore.sectionForUrl(url, startHost);
 }
 
-function summarizeDiscoveredDomains(discoveries, candidates, selected, pages, language, randomSample = false) {
+function summarizeDiscoveredDomains(discoveries, candidates, selected, pages, language) {
   return discoveries.map((domain) => {
     const domainCandidates = candidates.filter((candidate) => candidate.domainKey === domain.key);
     const domainSelected = selected.filter((candidate) => candidate.domainKey === domain.key);
@@ -872,14 +846,12 @@ function summarizeDiscoveredDomains(discoveries, candidates, selected, pages, la
       languageExcludedPages: domainPages.filter((page) => page.exclusionCategory === 'language').length,
       duplicateContentPages: domainPages.filter((page) => page.status === 'duplicate').length,
       sections,
-      selectionMode: randomSample
-        ? (language === 'en' ? 'Stratified random sample across discovered sections' : 'Muestra aleatoria estratificada entre las secciones detectadas')
-        : (language === 'en' ? 'All eligible discovered pages, within stated limits' : 'Todas las páginas elegibles detectadas, dentro de los límites indicados'),
+      selectionMode: language === 'en' ? 'All eligible discovered pages, within stated limits' : 'Todas las páginas elegibles detectadas, dentro de los límites indicados',
     };
   });
 }
 
-function summarizeDomains(inputs, candidates, selected, pages, language, scope, randomSample = false) {
+function summarizeDomains(inputs, candidates, selected, pages, language, scope) {
   return inputs.map((input) => {
     const origin = new URL(input).origin;
     const domainCandidates = candidates.filter((candidate) => new URL(candidate.url).origin === origin);
@@ -903,9 +875,9 @@ function summarizeDomains(inputs, candidates, selected, pages, language, scope, 
       languageExcludedPages: domainPages.filter((page) => page.exclusionCategory === 'language').length,
       selectionMode: scope === 'page'
         ? (language === 'en' ? 'Exact URL selected by the user' : 'URL exacta indicada por el usuario')
-        : randomSample ? (language === 'en' ? 'Random sample of detected pages, including starting and required pages' : 'Muestra aleatoria de páginas detectadas, con la inicial y las obligatorias') : (language === 'en'
-            ? 'Local sampling from the initial page and sitemap'
-            : 'Muestreo local desde la página inicial y el mapa del sitio'),
+        : (language === 'en'
+            ? 'Eligible pages discovered from the initial page and sitemap'
+            : 'Páginas elegibles detectadas desde la página inicial y el mapa del sitio'),
     };
   });
 }
@@ -946,6 +918,7 @@ async function analyzePage(candidate, language, minWords, minFragmentWords, exac
     const dynamicSignals = candidate.html
       ? { shouldRender: false, reason: '' }
       : detectDynamicContentSignals(html, stats.words, textBlocks.length);
+    const staticBridgeDynamicContent = Boolean(requestPolicy.publicBridge && !candidate.html && dynamicSignals.shouldRender);
     // Every page with evidence of client-side content is rendered and compared, even when its initial HTML is long enough.
     // A request coming from the public web page must never make Chromium fetch
     // subresources or redirects on behalf of a remote caller. Native/local use
@@ -982,9 +955,9 @@ async function analyzePage(candidate, language, minWords, minFragmentWords, exac
         title,
         status: 'discarded',
         statusLabel: language === 'en' ? 'discarded' : 'descartada',
-        reason: language === 'en'
+        reason: `${language === 'en'
           ? `Not enough text: ${stats.words} words.`
-          : `Texto insuficiente: ${stats.words} palabras.`,
+          : `Texto insuficiente: ${stats.words} palabras.`}${staticBridgeDynamicContent ? ` ${publicBridgeStaticPageReason(language, dynamicSignals.reason)}` : ''}`,
         words: stats.words,
         sentences: stats.sentences,
         syllables: stats.syllables,
@@ -999,7 +972,7 @@ async function analyzePage(candidate, language, minWords, minFragmentWords, exac
       url: candidate.url,
       language,
       minFragmentWords,
-      rendering: renderedFallbackUsed ? 'rendered' : 'static',
+      rendering: renderedFallbackUsed ? 'rendered' : (staticBridgeDynamicContent ? 'static_public_bridge' : 'static'),
     });
     pageId = processed.pageId;
     pageText = processed.pageText;
@@ -1044,15 +1017,16 @@ async function analyzePage(candidate, language, minWords, minFragmentWords, exac
       title,
       status: 'analyzed',
       statusLabel: language === 'en' ? 'analyzed' : 'analizada',
-      reason: stats.words < minWords
-        ? shortPageReason(language, stats.words, html.length, renderedFallbackUsed)
-        : renderedFallbackUsed
-          ? renderedPageReason(language, renderReason)
-          : processed.scoreBasis === 'selected_language_paragraphs'
-            ? (language === 'en'
-                ? 'Mixed-language page: the score uses only paragraphs identified as English.'
-                : 'Página con varios idiomas: la puntuación usa solo los párrafos identificados como español.')
-            : '',
+      reason: [
+        stats.words < minWords ? shortPageReason(language, stats.words, html.length, renderedFallbackUsed) : '',
+        renderedFallbackUsed ? renderedPageReason(language, renderReason) : '',
+        processed.scoreBasis === 'selected_language_paragraphs'
+          ? (language === 'en'
+              ? 'Mixed-language page: the score uses only paragraphs identified as English.'
+              : 'Página con varios idiomas: la puntuación usa solo los párrafos identificados como español.')
+          : '',
+        staticBridgeDynamicContent ? publicBridgeStaticPageReason(language, dynamicSignals.reason) : '',
+      ].filter(Boolean).join(' '),
       words: stats.words,
       sentences: stats.sentences,
       syllables: stats.syllables,
@@ -1141,6 +1115,17 @@ function renderedPageReason(language, signalReason) {
   return language === 'en'
     ? `Analyzed after rendering the page with a local browser because the initial HTML looked incomplete.${detail}`
     : `Analizada tras renderizar la página con un navegador local porque el HTML inicial parecía incompleto.${detail}`;
+}
+
+function publicBridgeStaticPageReason(language, signalReason) {
+  const detail = signalReason
+    ? (language === 'en'
+        ? ` Dynamic-content signals detected: ${signalReason}.`
+        : ` Señales detectadas de contenido dinámico: ${signalReason}.`)
+    : '';
+  return language === 'en'
+    ? `This website-to-local-app connection analyzes safe static HTML only; open the local edition directly to render JavaScript-only content.${detail}`
+    : `La conexión entre esta web y la aplicación local analiza solo HTML estático seguro; abre la edición local directamente para renderizar contenido que solo aparece con JavaScript.${detail}`;
 }
 
 function shortPageReason(language, words, htmlChars, renderedFallbackUsed = false) {

@@ -14,8 +14,10 @@ The public edition is designed to run without a paid application server:
    follows a bounded number of redirects. Turnstile validates a one-time
    human-verification token before this endpoint retrieves a page.
 4. The public site analyzes one specified web page or a local HTML file. The
-   local edition provides the full-domain workflow and optional local browser
-   rendering of JavaScript-heavy pages.
+   local edition provides the full-domain workflow. When the public website is
+   connected to that local engine, it uses static public HTML only. Optional
+   local browser rendering of JavaScript-heavy pages is available only in the
+   edition opened directly on loopback.
 
 No database stores submitted URLs, fetched text, results or reports. Local HTML
 uploads remain in the visitor's browser.
@@ -27,8 +29,10 @@ rendering. The README explains how to download and run it. When that local
 engine is open, the website offers a **Full analysis on this computer** mode and
 uses it as a loopback-only companion. Chrome requests an explicit Local Network
 Access permission before this connection; it is limited to the application on
-the same computer. This provides the full local workflow without a paid remote
-server.
+the same computer. This provides the full local crawling workflow without a
+paid remote server. It intentionally does not let a request arriving from the
+public site activate local browser rendering, because that browser could then
+retrieve local-network subresources or redirects on behalf of a remote page.
 
 ## Deployment state
 

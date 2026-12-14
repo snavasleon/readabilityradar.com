@@ -53,7 +53,7 @@ const STRINGS = {
     tabExplore: 'Explorar',
     tabFragments: 'Fragmentos',
     tabPages: 'Páginas',
-    tabSampling: 'Muestreo',
+    tabSampling: 'Selección',
     tabCriteria: 'Metodología',
     readyBadge: 'Lista para usar',
     emptyTitle: 'Una nueva revisión',
@@ -71,7 +71,7 @@ const STRINGS = {
     featureTrace: 'Trazabilidad',
     featureTraceText: 'Origen y motivo de selección por URL.',
     featureExport: 'Exportación',
-    featureExportText: 'CSV de páginas, muestreo y fragmentos.',
+    featureExportText: 'CSV de páginas, selección y fragmentos.',
     avgReadability: 'Puntuación promedio',
     detected: 'Detectadas',
     inSample: 'Seleccionadas',
@@ -95,7 +95,7 @@ const STRINGS = {
     pagesSubtitle: 'Puntuación calculada con los recuentos totales del texto de cada URL',
     downloadPages: 'Descargar páginas',
     downloadFragments: 'Descargar fragmentos',
-    downloadSampling: 'Descargar muestreo',
+    downloadSampling: 'Descargar selección',
     downloadWorkbook: 'Excel completo',
     downloadBriefReport: 'Informe breve',
     downloadFullReport: 'Informe extenso',
@@ -111,7 +111,7 @@ const STRINGS = {
     sortLongest: 'Más largos primero',
     sortShortest: 'Más cortos primero',
     openFragment: 'Abrir origen',
-    samplingTitle: 'Marco muestral',
+    samplingTitle: 'Registro de selección',
     criteriaTitle: 'Criterios aplicados',
     source: 'Origen',
     status: 'Estado',
@@ -142,7 +142,7 @@ const STRINGS = {
     error: 'No se pudo completar el análisis.',
     pageFilename: 'paginas_lecturabilidad.csv',
     fragmentFilename: 'fragmentos_lecturabilidad.csv',
-    samplingFilename: 'muestreo_lecturabilidad.csv',
+    samplingFilename: 'seleccion_lecturabilidad.csv',
     sample: 'https://www.example.com',
     samplePage: 'https://www.example.com/page',
   },
@@ -197,7 +197,7 @@ const STRINGS = {
     tabExplore: 'Explore',
     tabFragments: 'Fragments',
     tabPages: 'Pages',
-    tabSampling: 'Sampling',
+    tabSampling: 'Selection',
     tabCriteria: 'Methodology',
     readyBadge: 'Ready to use',
     emptyTitle: 'A new review',
@@ -215,7 +215,7 @@ const STRINGS = {
     featureTrace: 'Traceability',
     featureTraceText: 'Source and selection reason by URL.',
     featureExport: 'Export',
-    featureExportText: 'CSV for pages, sampling, and fragments.',
+    featureExportText: 'CSV for pages, selection, and fragments.',
     avgReadability: 'Mean page score',
     detected: 'Detected',
     inSample: 'Selected',
@@ -239,7 +239,7 @@ const STRINGS = {
     pagesSubtitle: 'Score calculated from the total text counts for each URL',
     downloadPages: 'Download pages',
     downloadFragments: 'Download fragments',
-    downloadSampling: 'Download sampling',
+    downloadSampling: 'Download selection record',
     downloadWorkbook: 'Excel workbook',
     downloadBriefReport: 'Brief report',
     downloadFullReport: 'Full report',
@@ -255,7 +255,7 @@ const STRINGS = {
     sortLongest: 'Longest first',
     sortShortest: 'Shortest first',
     openFragment: 'Open source',
-    samplingTitle: 'Sampling frame',
+    samplingTitle: 'Selection record',
     criteriaTitle: 'Applied criteria',
     source: 'Source',
     status: 'Status',
@@ -286,7 +286,7 @@ const STRINGS = {
     error: 'The analysis could not be completed.',
     pageFilename: 'readability_pages.csv',
     fragmentFilename: 'readability_fragments.csv',
-    samplingFilename: 'readability_sampling.csv',
+    samplingFilename: 'readability_selection.csv',
     sample: 'https://www.example.com',
     samplePage: 'https://www.example.com/page',
   },
@@ -764,8 +764,8 @@ function showExecutionModeDialog() {
   document.querySelector('#executionModeEyebrow').textContent = isSpanish ? 'ANÁLISIS COMPLETO' : 'COMPLETE ANALYSIS';
   document.querySelector('#executionModeTitle').textContent = isSpanish ? 'Analiza un dominio completo' : 'Analyse a complete domain';
   document.querySelector('#executionModeText').textContent = isSpanish
-    ? 'Para recorrer sitemaps, enlaces internos y contenido dinámico, el análisis se ejecuta en tu ordenador. Descarga y abre la aplicación gratuita.'
-    : 'To scan sitemaps, internal links and dynamic content, the analysis runs on your computer. Download and open the free application.';
+    ? 'Para recorrer sitemaps y enlaces internos, el análisis se ejecuta en tu ordenador. Desde esta web se analiza el HTML público disponible; el contenido que solo aparece tras JavaScript requiere abrir la edición local directamente.'
+    : 'To scan sitemaps and internal links, the analysis runs on your computer. From this website it analyzes the available public HTML; content that appears only after JavaScript requires opening the local edition directly.';
   fullDomainDownload.href = download.href;
   fullDomainDownload.textContent = isSpanish ? download.es : download.en;
   fullDomainDownload.hidden = !download.supported && /windows/i.test(`${navigator.userAgent || ''} ${navigator.platform || ''}`) === false;
@@ -1443,7 +1443,7 @@ function renderCriteria(dictionary) {
       </div>
       ${processingCriteriaMarkup(lastResult.language, language)}
       <p>${lastResult.language === 'es' ? (language === 'es' ? 'Colores por categoría, calculada antes de redondear. Los colores son una ayuda visual de Radar, no una codificación oficial de INFLESZ.' : 'Colors follow the category calculated before rounding. Radar colors are visual aids, not an official INFLESZ encoding.') : (language === 'es' ? 'Colores por categoría de Flesch, calculada antes de redondear. Los colores son una ayuda visual de Radar.' : 'Colors follow the Flesch category calculated before rounding. Radar colors are visual aids.')}</p>
-      <ul>${result.criteria.categories.map(row=>`<li class="score-${row.color}">${escapeHtml(difficultyAction(row.color))}: ${row.minimum === null ? (language === 'es' ? 'por debajo del tramo anterior' : 'below the previous band') : `≥ ${row.minimum}`}</li>`).join('')}</ul>
+      <ul>${result.criteria.categories.map(row=>`<li class="score-${row.color}">${escapeHtml(row.label)}: ${row.minimum === null ? (language === 'es' ? 'por debajo del tramo anterior' : 'below the previous band') : `≥ ${row.minimum}`}</li>`).join('')}</ul>
       <details><summary>${language === 'es' ? 'Configuración y trazabilidad' : 'Configuration and traceability'}</summary><div class="criteria-grid">
         ${criteria(dictionary.scope, result.criteria.scope === 'page' ? dictionary.pageMode : dictionary.domainMode)}
         ${criteria(dictionary.metric, result.criteria.metric)}
@@ -1451,7 +1451,6 @@ function renderCriteria(dictionary) {
         ${criteria(dictionary.minWords, result.criteria.minWords)}
         ${criteria(dictionary.minFragmentWords, result.criteria.minFragmentWords)}
         ${criteria(dictionary.generated, new Date(result.generatedAt).toLocaleString())}
-        ${criteria(language === 'es' ? 'Semilla de muestreo' : 'Sampling seed', result.criteria.samplingSeed ?? '-')}
         ${criteria(language === 'es' ? 'Reglas de procesamiento' : 'Processing rules', result.criteria.processingRules)}
       </div></details>
     </section>
@@ -1686,7 +1685,7 @@ function pageCard(page, dictionary) {
         ${scoreDatum(labels.score, page.status === 'analyzed' ? page.score : '-', page.level)}
         ${datum(labels.level, page.status === 'analyzed' ? severityForReading(page.score, page.level).action : '-')}
       </div>
-      ${page.extraction ? `<details><summary>${language === 'es' ? 'Extracción y exclusiones' : 'Extraction and exclusions'}</summary><p>${language === 'es' ? `Bloques: ${page.extraction.blocksDetected}. Elegibles: ${page.extraction.eligible}. Excluidos por idioma: ${page.extraction.languageExcluded}; por longitud: ${page.extraction.lengthExcluded}; duplicados: ${page.extraction.duplicateParagraphsExcluded ?? 0}.` : `Blocks: ${page.extraction.blocksDetected}. Eligible: ${page.extraction.eligible}. Excluded by language: ${page.extraction.languageExcluded}; by length: ${page.extraction.lengthExcluded}; duplicates: ${page.extraction.duplicateParagraphsExcluded ?? 0}.`}${languageNote}</p></details>` : ''}
+      ${page.extraction ? `<details><summary>${language === 'es' ? 'Extracción y exclusiones' : 'Extraction and exclusions'}</summary><p>${language === 'es' ? `Bloques: ${page.extraction.blocksDetected}. Elegibles: ${page.extraction.eligible}. Excluidos por idioma: ${page.extraction.languageExcluded}; por longitud: ${page.extraction.lengthExcluded}; duplicados: ${page.extraction.duplicateParagraphsExcluded ?? 0}.${page.extraction.incidentalUnconfirmedBlocks ? ` Etiquetas breves sin idioma confirmado, ignoradas para decidir el idioma de la página: ${page.extraction.incidentalUnconfirmedBlocks}.` : ''}` : `Blocks: ${page.extraction.blocksDetected}. Eligible: ${page.extraction.eligible}. Excluded by language: ${page.extraction.languageExcluded}; by length: ${page.extraction.lengthExcluded}; duplicates: ${page.extraction.duplicateParagraphsExcluded ?? 0}.${page.extraction.incidentalUnconfirmedBlocks ? ` Short labels without confirmed language, ignored when determining the page language: ${page.extraction.incidentalUnconfirmedBlocks}.` : ''}`}${languageNote}</p></details>` : ''}
       ${page.reason ? `<details><summary>${language === 'es' ? 'Nota técnica' : 'Technical note'}</summary><p>${escapeHtml(page.reason)}</p></details>` : ''}
     </article>
   `;
@@ -1735,8 +1734,8 @@ function samplingCard(row, dictionary) {
 
 function selectionMethodLabel(method, lang) {
   const labels = lang === 'es'
-    ? { mandatory: 'página obligatoria', stratified_random: 'selección documentada por sección', all_eligible: 'todas las elegibles' }
-    : { mandatory: 'required page', stratified_random: 'documented selection by section', all_eligible: 'all eligible pages' };
+    ? { mandatory: 'página obligatoria', all_eligible: 'todas las elegibles' }
+    : { mandatory: 'required page', all_eligible: 'all eligible pages' };
   return labels[method] ?? method;
 }
 
@@ -1791,16 +1790,9 @@ function severityForReading(score, level = '', dictionary = STRINGS[language], l
   const category = rules.find(row => row.label === level) ?? rules.find(row => row.minimum === null || value >= row.minimum);
   const code = category?.color ?? 'unknown';
   const labels = locale === 'es' ? {red:'ROJO',orange:'NARANJA',amber:'AMARILLO',lime:'VERDE CLARO',green:'VERDE'} : {red:'RED',orange:'ORANGE',amber:'YELLOW',lime:'LIGHT GREEN',green:'GREEN'};
-  return {code, label: labels[code] ?? '-', action: difficultyAction(code, locale) ?? level,
+  return {code, label: labels[code] ?? '-', action: level || category?.label || '-',
     meaning: code === 'red' || code === 'orange' ? dictionary.redMeaning : code === 'amber' ? dictionary.amberMeaning : dictionary.greenMeaning,
     className: `traffic-${code}`};
-}
-
-function difficultyAction(code, locale = language) {
-  const actions = locale === 'es'
-    ? {red: 'Muy difícil', orange: 'Algo difícil', amber: 'Normal', lime: 'Bastante fácil', green: 'Muy fácil'}
-    : {red: 'Very difficult', orange: 'Somewhat difficult', amber: 'Normal', lime: 'Fairly easy', green: 'Very easy'};
-  return actions[code] ?? '-';
 }
 
 function severityForScore(score, dictionary = STRINGS[language]) {
@@ -2170,10 +2162,10 @@ function readmeRows(result) {
     ['Pages', 'status', 'Technical processing status: analyzed, discarded, duplicate, or error. Duplicate means identical extracted content was excluded from metrics after the first occurrence.'],
     ['Pages', 'source', 'Where the page came from: initial domain, sitemap, homepage link, selected page, required page, or local HTML.'],
     ['Pages', 'discovery_sources', 'All discovery routes recorded for this URL, separated by semicolons.'],
-    ['Pages', 'section', 'Website section used for representative sampling: first path segment, or the included subdomain.'],
+    ['Pages', 'section', 'First path segment or included subdomain, recorded to make URL selection traceable. It is not a representative-sampling stratum.'],
     ['Pages', 'depth', 'Internal-link depth at which the URL was first discovered. The starting page is 0.'],
-    ['Pages', 'selection_method', 'mandatory, stratified_random, or all_eligible. A stratified sample rotates across sections before selecting additional pages.'],
-    ['Pages', 'selection_reason', 'Human-readable reason why the page entered the sample.'],
+    ['Pages', 'selection_method', 'mandatory or all_eligible. The current edition processes every eligible selected URL within its stated limits; it does not draw a random sample.'],
+    ['Pages', 'selection_reason', 'Human-readable reason why the page was selected.'],
     ['Pages', 'reason', 'Technical note when the page was short, rendered dynamically, discarded, or failed.'],
     ['Pages', 'words', 'Total words extracted from the page text used for analysis.'],
     ['Pages', 'sentences', 'Total sentences extracted from the page text used for analysis.'],
@@ -2210,12 +2202,12 @@ function readmeRows(result) {
     ['Sampling', 'url', 'Candidate URL considered for analysis.'],
     ['Sampling', 'source', 'Where the candidate URL came from.'],
     ['Sampling', 'discovery_sources', 'All discovery routes recorded for this candidate, separated by semicolons.'],
-    ['Sampling', 'section', 'Website section used for representative sampling: first path segment, or the included subdomain.'],
+    ['Sampling', 'section', 'First path segment or included subdomain, recorded for traceability. It is not a representative-sampling stratum.'],
     ['Sampling', 'depth', 'Internal-link depth at which the candidate was first discovered. The starting page is 0.'],
     ['Sampling', 'eligible', 'TRUE when the candidate may be selected. FALSE normally means robots.txt excluded it for this crawler.'],
     ['Sampling', 'exclusion_reason', 'Reason a discovered candidate was not eligible for selection.'],
-    ['Sampling', 'selected', 'TRUE when the candidate entered the analysis sample.'],
-    ['Sampling', 'selection_method', 'mandatory, stratified_random, or all_eligible.'],
+    ['Sampling', 'selected', 'TRUE when the candidate entered the analysis.'],
+    ['Sampling', 'selection_method', 'mandatory or all_eligible. The current edition does not draw a random sample.'],
     ['Sampling', 'selection_reason', 'Reason why the URL was discovered or selected.'],
     ['Sampling', 'status', 'Processing status if the URL was selected and analyzed.'],
     ['Sampling', 'words', 'Words extracted if the URL was analyzed.'],

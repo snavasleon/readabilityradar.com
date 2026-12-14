@@ -24,7 +24,7 @@ Choose the option that matches what you want to review. The visible reports alwa
 | Review an HTML file you already have | **HTML file** on the website | The file is analysed in your browser and is not uploaded. |
 | Review a whole site | **Complete domain** and download the Windows application | The small Windows companion does the crawl on your computer; you continue using the same browser page to see the results. |
 
-The public website is for **one page or one local HTML file**. It does not silently crawl a domain. A complete-domain audit uses the Windows companion so that crawling and optional browser rendering happen on the visitor's computer, not on a paid remote server.
+The public website is for **one page or one local HTML file**. It does not silently crawl a domain. A complete-domain audit uses the Windows companion so that crawling happens on the visitor's computer, not on a paid remote server. When the companion is connected from the public website, it analyses the public static HTML returned by each URL. Optional browser rendering of JavaScript-only content is available only in the directly opened local edition.
 
 ## What the tool does — and does not do
 
@@ -43,7 +43,7 @@ A score is a reproducible linguistic indicator, **not** a percentage of reader c
 2. Select **One web page** or **HTML file**, then provide the URL or file.
 3. Select **Analyse now**, review the results, and download a report if useful.
 
-The site checks whether the content is Spanish or English before scoring it. If the page is in another language, or its paragraphs cannot be confidently classified, it does not create a misleading Spanish or English score. A dialog explains why. A Spanish-English page can be analysed only when the selected language clearly predominates; only paragraphs in that language are included.
+The site checks whether the content is Spanish or English before scoring it. If the page is in another language, or contains a material paragraph whose language cannot be confidently classified, it does not create a misleading Spanish or English score. Isolated interface microcopy of fewer than four words, such as “Read more”, “Share”, or “Compartir”, is ignored for this language decision and does not create a fragment. A Spanish-English page can be analysed only when the selected language clearly predominates; only paragraphs in that language are included.
 
 ## Use the Windows full-domain edition
 
@@ -54,7 +54,7 @@ The Windows download is optional. It adds capacity; it does not open a second ve
 3. Return to [readabilityradar.com](https://readabilityradar.com), select **Complete domain**, and enter the site address.
 4. Approve the browser's one-time request to connect to the local application on the same computer, if shown.
 
-The companion can work through sitemaps, internal links, `robots.txt`, and up to **10,000 candidate pages**. It can optionally render JavaScript-heavy pages. The browser remains the place where reports appear; the intensive work remains on your Windows computer.
+The companion can work through sitemaps, internal links, `robots.txt`, and up to **10,000 candidate pages**. When you use it through this public website, it uses static HTML only. To render JavaScript-heavy pages, use the local edition that opens directly at `http://127.0.0.1:<port>/`; the reports still remain in your browser and the intensive work remains on your Windows computer.
 
 No Node.js installation is needed for the download. Windows may show a first-launch warning because the application is not code-signed. Download it only from this repository's [latest release](https://github.com/snavasleon/readabilityradar.com/releases/latest), and use the included `SHA256SUMS.txt` if you need to verify the file.
 
@@ -69,10 +69,10 @@ No Node.js installation is needed for the download. Windows may show a first-lau
 
 ### Windows full-domain edition
 
-- Crawling and optional browser rendering happen on the user's own computer.
+- Crawling happens on the user's own computer. Optional browser rendering is available in the directly opened local edition.
 - The local bridge only accepts requests from the public product page to public HTTP(S) addresses.
 - It rejects loopback, private, link-local, metadata, reserved, credentialed, and sensitive network destinations; it checks redirects and protects against DNS rebinding.
-- It never uses the local browser renderer for requests arriving through that bridge.
+- It never uses the local browser renderer for requests arriving through that bridge, preventing a public web page from making the local browser retrieve subresources or redirects on the visitor's behalf.
 
 The Turnstile secret exists only as an encrypted Cloudflare Worker secret. It is not included in this repository, the Windows download, or browser code.
 
@@ -84,11 +84,15 @@ The extractor:
 
 - respects paragraph closures browsers infer from malformed HTML;
 - removes navigation, footers, hidden regions, and common cookie/menu containers before scoring;
-- keeps recognised languages separate and declines unconfirmed content;
+- keeps recognised languages separate, declines material unconfirmed content, and ignores isolated microcopy of fewer than four words when deciding the page language;
 - treats Spanish opening punctuation, times, URLs, decimals, and common abbreviations carefully when counting sentences; and
 - applies the same English threshold in the screen, CSV, and report outputs.
 
 For the full technical method, validation material, limitations, and sources, read [Web_Readability_Radar_technical_documentation.pdf](Web_Readability_Radar_technical_documentation.pdf) and the [validation guide](validation/README.md).
+
+### Scope of the current validation corpus
+
+The Spanish index-comparison corpus contains 100 controlled, synthetic texts. It is useful for regression checks, but it is **not** a representative sample of real webpages: 99 texts omit accented characters, 61 texts are below the tool's 30-word fragment default, and the reference values are concentrated at the easy and difficult ends of the scale. It must not be presented as validation of the whole webpage workflow. A replacement corpus should use licensed, correctly accented real web content across all difficulty bands and retain exact external INFLESZ measurements. The existing row `EASY-034` is an unresolved 12.46-point Radar/INFLESZ discrepancy, documented in the validation materials rather than silently adjusted.
 
 ## Responsible crawling in the Windows edition
 
