@@ -1,6 +1,7 @@
 // Browser-side runner for one public web page or an uploaded HTML file.
-// Calculation itself lives in readability-core.mjs, shared with the local app.
-import { createReadabilityCore, MAX_HTML_CHARS } from './core/readability-core.mjs';
+// The browser module is byte-identical to the canonical .mjs shared core. It
+// has a .js extension so the packaged Windows edition can serve it reliably.
+import { createReadabilityCore, MAX_HTML_CHARS } from './core/readability-core.browser.js';
 
 const MAX_PAGES = 1;
 const MAX_CANDIDATES = 1;

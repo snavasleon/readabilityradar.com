@@ -17,10 +17,11 @@ validation of the underlying readability formula.
   web edition rejects a hidden multi-URL request instead of silently truncating
   it.
 - `test-local-bridge-security.mjs` starts the local engine and checks the
-  loopback bridge, static demo routes, public-web restrictions, current
-  processing fingerprints, the absence of the old 30-second multi-page
-  deadline for one exact page or local HTML file, and the rule that a request
-  arriving from the public website cannot trigger local browser rendering.
+  user-initiated loopback handoff, its CORS preflight, static demo routes,
+  public-web restrictions, current processing fingerprints, the absence of
+  the old 30-second multi-page deadline for one exact page or local HTML
+  file, and the rule that a public-page request cannot trigger local browser
+  rendering or a complete-domain analysis.
 - `test-robots-policy.mjs` checks adjacent `User-agent` groups, wildcard and
   end-anchor rules, Allow/Disallow specificity, `Crawl-delay`, and the
   conservative handling of 5xx and network failures.

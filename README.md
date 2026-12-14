@@ -2,7 +2,7 @@
 
 **A transparent, reproducible readability review tool for Spanish and English web content.**
 
-[Open the web tool](https://readabilityradar.com) · [Download the Windows full-domain edition](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe) · [Read the technical documentation](Web_Readability_Radar_technical_documentation.pdf) · [Cite this software](CITATION.cff)
+[Open the web tool](https://readabilityradar.com) · [Download the Windows full-domain edition](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe) · [Read the technical documentation](Web_Readability_Radar_technical_documentation.pdf)
 
 ## Transparency statement
 
@@ -22,9 +22,9 @@ Choose the option that matches what you want to review. The visible reports alwa
 | --- | --- | --- |
 | Review one public URL | **One web page** on [readabilityradar.com](https://readabilityradar.com) | The browser retrieves and analyses that single page. Nothing is installed. |
 | Review an HTML file you already have | **HTML file** on the website | The file is analysed in your browser and is not uploaded. |
-| Review a whole site | **Complete domain** and download the Windows application | The small Windows companion does the crawl on your computer; you continue using the same browser page to see the results. |
+| Review a whole site | **Complete domain** and download the Windows application | The Windows application opens the complete local edition in your browser. The crawl and results stay on your computer. |
 
-The public website is for **one page or one local HTML file**. It does not silently crawl a domain. A complete-domain audit uses the Windows companion so that crawling happens on the visitor's computer, not on a paid remote server. When the companion is connected from the public website, it analyses the public static HTML returned by each URL. Optional browser rendering of JavaScript-only content is available only in the directly opened local edition.
+The public website is for **one page or one local HTML file**. It does not silently crawl a domain. A complete-domain audit uses the Windows application so that crawling happens on the visitor's computer, not on a paid remote server. The public page hands the user to the directly opened local edition before the crawl starts. That edition can optionally render JavaScript-only content.
 
 ## What the tool does — and does not do
 
@@ -50,11 +50,11 @@ The site checks whether the content is Spanish or English before scoring it. If 
 The Windows download is optional. It adds capacity; it does not open a second version of the product that you need to learn.
 
 1. Download [Web Readability Radar for Windows](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe).
-2. Open `Web-Readability-Radar.exe` and leave its small launcher window open.
-3. Return to [readabilityradar.com](https://readabilityradar.com), select **Complete domain**, and enter the site address.
-4. Approve the browser's one-time request to connect to the local application on the same computer, if shown.
+2. Open `Web-Readability-Radar.exe`. It opens the complete local edition in a browser tab.
+3. Enter the site address and run the complete-domain analysis in that tab.
+4. If you instead start from [readabilityradar.com](https://readabilityradar.com), select **Complete domain**. The page asks the local application to open that same local edition; approve Chrome's one-time request if it is shown.
 
-The companion can work through sitemaps, internal links, `robots.txt`, and up to **10,000 candidate pages**. When you use it through this public website, it uses static HTML only. To render JavaScript-heavy pages, use the local edition that opens directly at `http://127.0.0.1:<port>/`; the reports still remain in your browser and the intensive work remains on your Windows computer.
+The companion can work through sitemaps, internal links, `robots.txt`, and up to **10,000 candidate pages**. Its complete local edition runs directly at `http://127.0.0.1:<port>/` in your browser, so the reports and intensive work remain on your Windows computer. It can optionally render JavaScript-heavy pages.
 
 No Node.js installation is needed for the download. Windows may show a first-launch warning because the application is not code-signed. Download it only from this repository's [latest release](https://github.com/snavasleon/readabilityradar.com/releases/latest), and use the included `SHA256SUMS.txt` if you need to verify the file.
 
@@ -69,10 +69,9 @@ No Node.js installation is needed for the download. Windows may show a first-lau
 
 ### Windows full-domain edition
 
-- Crawling happens on the user's own computer. Optional browser rendering is available in the directly opened local edition.
-- The local bridge only accepts requests from the public product page to public HTTP(S) addresses.
-- It rejects loopback, private, link-local, metadata, reserved, credentialed, and sensitive network destinations; it checks redirects and protects against DNS rebinding.
-- It never uses the local browser renderer for requests arriving through that bridge, preventing a public web page from making the local browser retrieve subresources or redirects on the visitor's behalf.
+- Crawling and optional browser rendering happen in the directly opened local edition on the user's own computer.
+- The public page can only request a user-initiated handoff to that local edition; it does not submit a complete-domain crawl across the public-to-local connection.
+- The local service continues to reject loopback, private, link-local, metadata, reserved, credentialed, and sensitive network destinations when applying public-web restrictions, and checks redirects to protect against DNS rebinding.
 
 The Turnstile secret exists only as an encrypted Cloudflare Worker secret. It is not included in this repository, the Windows download, or browser code.
 
@@ -109,7 +108,6 @@ This does not make the software a substitute for website-owner permission, legal
 - [`validation/`](validation/): test pages, comparison data, scripts, and reproducibility materials.
 - [`DEPLOYMENT.md`](DEPLOYMENT.md): production architecture and deployment status.
 - [`REPOSITORY.md`](REPOSITORY.md): a guide for readers and contributors.
-- [`CITATION.cff`](CITATION.cff): machine-readable citation metadata.
 
 ## Run and inspect the source
 
@@ -133,10 +131,6 @@ npm run build:windows
 ```
 
 The build is written to `dist/Web-Readability-Radar.exe`.
-
-## Cite this software
-
-Use a tagged release and the access date. If Zenodo has archived the release, use its DOI in preference to the repository URL. See [CITATION.md](CITATION.md) and [CITATION.cff](CITATION.cff).
 
 ## License
 

@@ -21,6 +21,31 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:windows
+      - name: Smoke test packaged application
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath "$PWD\dist\Web-Readability-Radar.exe" -PassThru -WindowStyle Hidden
+          try {
+            $deadline = (Get-Date).AddSeconds(45)
+            $status = $null
+            while ((Get-Date) -lt $deadline) {
+              try {
+                $status = Invoke-RestMethod -TimeoutSec 3 'http://127.0.0.1:8787/api/bridge-status'
+                break
+              } catch {
+                Start-Sleep -Milliseconds 500
+              }
+            }
+            if ($null -eq $status -or $status.bridge -ne 'web-readability-radar-local') {
+              throw 'The packaged local server did not start correctly.'
+            }
+            $core = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 'http://127.0.0.1:8787/core/readability-core.browser.js'
+            if ($core.StatusCode -ne 200 -or $core.Content -notmatch 'export function createReadabilityCore') {
+              throw 'The packaged browser calculation module is unavailable.'
+            }
+          } finally {
+            if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+          }
       - name: Write checksum
         shell: bash
         run: |
@@ -38,13 +63,13 @@ jobs:
             It complements the public website; it does not replace it.
 
             1. Download `Web-Readability-Radar.exe`.
-            2. Open it and leave its small launcher window open.
-            3. Go to [readabilityradar.com](https://readabilityradar.com), choose **Complete domain**, and continue in the same browser page.
+            2. Open it. The complete local edition opens in a browser tab.
+            3. Enter the site address and run the complete-domain analysis in that tab.
 
             The companion runs the intensive work on your Windows computer:
             sitemaps, internal links, `robots.txt`, optional dynamic-page
             rendering, and up to 10,000 candidate pages. Results and reports
-            remain visible in the website interface.
+            remain in that local browser edition on your computer.
 
             No Node.js installation is needed. Windows may show a first-launch
             warning because the application is not code-signed. Download only

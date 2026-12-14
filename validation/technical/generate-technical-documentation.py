@@ -148,7 +148,7 @@ def build(output: Path) -> None:
 
     story.extend(heading("2. Shared calculation", styles, 1))
     story.append(paragraph(
-        "Both editions use <font name='Courier'>public/core/readability-core.mjs</font>. This browser-safe module performs HTML extraction, language detection, tokenization, syllable counting, readability scoring, difficulty categories, content fingerprints, and stable SHA-256 page and fragment identifiers. The local server and the online analyzer do not maintain separate implementations of those rules.", styles["Body"]))
+        "Both editions use the canonical <font name='Courier'>public/core/readability-core.mjs</font>. A byte-identical browser asset is included in the Windows package and verified by an integration test. This browser-safe module performs HTML extraction, language detection, tokenization, syllable counting, readability scoring, difficulty categories, content fingerprints, and stable SHA-256 page and fragment identifiers. The local server and online analyzer do not maintain separate implementations of those rules.", styles["Body"]))
     story.append(table([
         ["Language", "Formula", "Categories used in the interface"],
         ["Spanish", "Szigriszt-Pazos / INFLESZ: 206.835 - 62.3 x (syllables / words) - (words / sentences)", "Very difficult, somewhat difficult, normal, fairly easy, very easy"],
@@ -163,7 +163,7 @@ def build(output: Path) -> None:
     story.append(table([
         ["Component", "Relevant files", "Responsibility"],
         ["Web interface", "public/index.html, public/app.js, public/styles.css", "Input, results, exports, browser-side reports, local-engine detection"],
-        ["Shared core", "public/core/readability-core.mjs", "Extraction, tokenization, metrics, identifiers"],
+        ["Shared core", "readability-core.mjs; byte-identical browser asset", "Extraction, tokenization, metrics, identifiers"],
         ["Online analyzer", "public/online-analyzer.js", "One-page or uploaded-HTML browser computation"],
         ["Cloudflare Worker", "cloudflare/src/worker.js", "Static assets, public HTML proxy, Turnstile verification, dictionary endpoint"],
         ["Local engine", "server.mjs; lib/robots-policy.mjs", "Domain discovery, RFC 9309-oriented robots policy, polite retrieval, queue, local API and static assets; optional rendering only in the directly opened local edition"],
@@ -186,22 +186,21 @@ def build(output: Path) -> None:
         ["Context", "Limit or behavior"],
         ["Public web page", "One exact URL. The browser analyzes returned static HTML. Multiple entered URLs are rejected explicitly rather than silently ignored."],
         ["Uploaded HTML", "One file, processed in the browser. Scripts are not executed. Maximum size: 6,000,000 characters."],
-        ["Local complete domain", "Up to 10,000 candidate pages, up to 50 sitemaps and internal links. All eligible discovered URLs are selected; there is no user-facing quick sample. A connection from the public website uses static HTML only; optional local browser rendering requires opening the local edition directly."],
+        ["Local complete domain", "Up to 10,000 candidate pages, up to 50 sitemaps and internal links. All eligible discovered URLs are selected; there is no user-facing quick sample. The public page hands the user to the directly opened local edition before the crawl; optional local browser rendering is available there."],
         ["Local exact URL or HTML", "No inherited 30-second multi-page deadline. Each HTTP retrieval has a 12-second limit; an exact local page receives a separate 40-second analysis window that may include rendering."],
         ["Local concurrency", "One top-level page request at a time; at least 750 ms between requests to the same host, or a longer declared Crawl-delay when it fits the run's remaining time budget. Large complete-domain audits can take minutes or hours."],
         ["robots.txt", "Adjacent User-agent lines are treated as one group; Allow/Disallow specificity, * and $ patterns are applied. A 5xx, timeout or other retrieval failure pauses crawling for that host; a 4xx follows RFC 9309's permissive unavailable-policy behaviour."],
     ], [4.4 * cm, 11.5 * cm], styles))
-    story.append(paragraph(
-        "The public web edition intentionally avoids a paid server and does not crawl whole sites. The locally opened Windows edition supports sitemaps, internal links and optional rendering of JavaScript-only content; the public-site bridge always uses static HTML.", styles["Body"]))
-
     story.append(PageBreak())
+    story.append(paragraph(
+        "The public web edition intentionally avoids a paid server and does not crawl whole sites. The locally opened Windows edition supports sitemaps, internal links and optional rendering of JavaScript-only content. The public page uses a user-initiated handoff to open that edition before a complete-domain crawl starts.", styles["Body"]))
     story.extend(heading("5. Privacy and security", styles, 1))
     story.append(paragraph("<b>Data handling.</b> The public web edition calculates scores, charts and reports in the browser. For a web-page request, its URL is sent to the Cloudflare Worker, which retrieves HTML temporarily and returns it to the browser. No database of URLs, text or results is used. Uploaded HTML stays in the browser. The local edition keeps inputs and results in memory on the visitor's computer until the result is delivered or the user closes or replaces the session.", styles["Body"]))
     story.append(table([
         ["Control", "Current implementation"],
         ["Human verification", "Cloudflare Turnstile is loaded dynamically only in the public web edition. The private validation secret is a Cloudflare Worker secret and is not stored in the repository."],
         ["Public proxy", "Accepts public HTTP(S) addresses only; rejects credentials, loopback/private/link-local and reserved destinations, blocked ports, excessive HTML, and excessive redirects."],
-        ["Local bridge", "Accepts public-page requests only from the two production origins. It rechecks redirects, resolves targets before use, pins requests to approved public addresses, and disables local-browser rendering for bridge requests."],
+        ["Local handoff", "A public-page request is permitted only from the two production origins and only after a user action. It can detect and open the local edition, but it does not submit a complete-domain crawl. Public-web restrictions recheck redirects, resolve targets before use, pin requests to approved public addresses, and disable local-browser rendering for public-page requests."],
         ["Transport", "The Worker redirects HTTP to HTTPS and redirects www.readabilityradar.com permanently to readabilityradar.com."],
         ["No analytics database", "The application does not create accounts, tracking profiles or a results database."],
     ], [4.1 * cm, 11.8 * cm], styles))
@@ -219,7 +218,7 @@ def build(output: Path) -> None:
         ["English bounded comparison", f"{english_all['texts_compared']} texts; bounded mean absolute difference {english_all['bounded_mean_absolute_difference']:.2f}; bounded Lin concordance {english_all['bounded_lins_concordance_correlation']:.3f}", "Radar versus Microsoft Word Flesch values on the common 0-100 scale"],
         ["Edition parity", "Spanish and English corpora, public demo pages, synthetic URL/decimal/hiatus, implied-paragraph, interface-exclusion and mixed-language cases", "Local and browser core must return identical processing results"],
         ["robots.txt policy", "Groups, wildcard/end-anchor rules, specificity, Crawl-delay, 4xx and 5xx/network behaviour", "Prevents a full-domain audit from bypassing a host's policy or continuing after an unsafe policy retrieval failure"],
-        ["Bridge security", "Local server integration check", "Confirms no static Turnstile in the local page and rejects public-web access to private destinations"],
+        ["Local handoff security", "Local server integration check", "Confirms no static Turnstile in the local page, a compatible user-initiated loopback preflight, direct-local handoff for complete domains, and rejection of public-web access to private destinations"],
     ], [4.2 * cm, 6.2 * cm, 5.5 * cm], styles))
     story.append(paragraph(
         "<b>Spanish corpus scope.</b> This 100-text comparison is a regression dataset, not a representative webpage corpus. Ninety-eight texts omit accented characters, 60 are below the operational 30-word fragment threshold, and the middle difficulty bands are sparse. A replacement study needs licensed, correctly accented real web content across all bands with source and software provenance.",
@@ -230,17 +229,17 @@ def build(output: Path) -> None:
     story.extend(heading("7. Known methodological boundaries", styles, 1))
     story.append(ListFlowable([
         bullet("Readability scores are prioritization signals. They are not a percentage of comprehension, an accessibility certificate, or a legal determination.", styles),
-        bullet("The web edition uses the HTML returned by the selected page. A public-site connection to the Windows companion also uses static HTML for local-network safety. If meaningful text appears only after JavaScript execution, open the local Windows edition directly to use optional browser rendering.", styles),
+        bullet("The web edition uses the HTML returned by the selected page. Complete-domain work is handed to the directly opened Windows edition before it starts. If meaningful text appears only after JavaScript execution, use optional browser rendering in that local edition.", styles),
         bullet("An isolated unconfirmed interface label of fewer than four words does not invalidate an otherwise supported page and does not create a fragment. A material unconfirmed paragraph, or a paragraph in an unsupported language, still prevents a page-level score.", styles),
         bullet("Spanish sentence segmentation protects opening punctuation, time expressions, URLs, decimal values and documented common abbreviations before identifying sentence boundaries. These are explicit implementation conventions; changes require an author decision and a new validation run.", styles),
         bullet("Consent/menu exclusion uses semantic markup, visibility attributes and common container markers. It reduces boilerplate but is not a universal advertisement or cookie-banner detector; every report retains its exact extracted fragments for review.", styles),
         bullet("External pages may fail because of network errors, access restrictions, non-HTML content, a robots rule or unsafe robots retrieval in a full-domain crawl, language mismatch, or the technical size and time limits. The report records these outcomes rather than treating them as analyzed pages.", styles),
     ], bulletType="bullet", leftIndent=14, bulletFontName="Helvetica", bulletFontSize=8))
 
-    story.extend(heading("8. Citation and release practice", styles, 1))
-    story.append(paragraph(f"The repository includes <font name='Courier'>CITATION.cff</font>, <font name='Courier'>CITATION.md</font>, and <font name='Courier'>.zenodo.json</font>. The intended cited release is v{VERSION}. A Zenodo DOI can be created by enabling the repository in the project owners' Zenodo account and publishing the v{VERSION} Git tag; it cannot be created from source code alone.", styles["Body"]))
-    story.append(paragraph(f"Suggested software citation: Navas-León, S., &amp; Duñabeitia, J. A. (2026). <i>Web Readability Radar</i> (Version {VERSION}) [Computer software]. GitHub. https://github.com/snavasleon/readabilityradar.com", styles["Body"]))
+    story.extend(heading("8. Release and archive practice", styles, 1))
+    story.append(paragraph(f"The repository identifies release v{VERSION} in <font name='Courier'>.zenodo.json</font>. Project owners may enable a Zenodo archive for a published Git tag if they later want a DOI; that archive cannot be created from source code alone.", styles["Body"]))
 
+    story.append(PageBreak())
     story.extend(heading("References", styles, 1))
     for reference in [
         "Flesch, R. (1948). A new readability yardstick. <i>Journal of Applied Psychology, 32</i>(3), 221-233.",

@@ -28,7 +28,7 @@ const execFileAsync = promisify(execFile);
 const analysisJobs = new Map();
 const hostRequestSchedule = new Map();
 const hostCrawlDelays = new Map();
-const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.5 (+https://readabilityradar.com/; local readability analysis)';
+const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.6 (+https://readabilityradar.com/; local readability analysis)';
 const REMOTE_BRIDGE_ORIGINS = new Set([
   'https://readabilityradar.com',
   'https://www.readabilityradar.com',
@@ -147,8 +147,15 @@ async function loadSyllableValidation(language) {
   try {
     const [snapshotSource, coreSource, serverSource] = await Promise.all([
       readFile(join(publicDir, 'syllable-validation.json'), 'utf8'),
-      readFile(join(publicDir, 'core', 'readability-core.mjs'), 'utf8'),
-      readFile(join(rootDir, 'server.mjs'), 'utf8'),
+      // pkg treats the canonical .mjs module as executable source rather than
+      // a readable public asset. The byte-identical browser module is bundled
+      // explicitly and therefore keeps local validation evidence available in
+      // the packaged Windows edition as well.
+      readFile(join(publicDir, 'core', 'readability-core.browser.js'), 'utf8'),
+      // The pkg snapshot does not expose server.mjs as a readable file. This
+      // exact text asset is regenerated from server.mjs before validation and
+      // packaging, so the packaged edition can still verify its own evidence.
+      readFile(join(publicDir, 'core', 'server-fingerprint.txt'), 'utf8'),
     ]);
     const snapshots = JSON.parse(snapshotSource);
     const data = snapshots[language];

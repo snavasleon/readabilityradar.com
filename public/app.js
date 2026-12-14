@@ -1,5 +1,5 @@
 import { analyzeOnline } from './online-analyzer.js';
-import { processingFingerprintMaterial } from './core/readability-core.mjs';
+import { processingFingerprintMaterial } from './core/readability-core.browser.js';
 
 const STRINGS = {
   es: {
@@ -376,7 +376,7 @@ async function currentProcessingFingerprint(requestedLanguage) {
   if (!processingFingerprintLoaders.has(languageKey)) {
     processingFingerprintLoaders.set(languageKey, (async () => {
       const [coreResponse, dictionaryResponse] = await Promise.all([
-        fetch(new URL('./core/readability-core.mjs', import.meta.url), { cache: 'no-store' }),
+        fetch(new URL('./core/readability-core.browser.js', import.meta.url), { cache: 'no-store' }),
         fetch(`/api/dictionary?language=${languageKey}`, { cache: 'no-store' }),
       ]);
       if (!coreResponse.ok || !dictionaryResponse.ok) return null;
@@ -408,8 +408,6 @@ let analysisLanguageConfirmed = false;
 let executionMode = cloudflareFreeEdition ? 'online' : 'local';
 let searchVisibilityMode = false;
 let localEngineBase = null;
-let localEngineWatcher = null;
-let localEngineChecking = false;
 let pendingLocalJob = null;
 let scope = 'page';
 let inputSource = 'url';
@@ -495,7 +493,7 @@ analysisLanguageAccept.addEventListener('click', async () => {
   analysisLanguage = selected?.value === 'en' ? 'en' : 'es';
   analysisLanguageConfirmed = true;
   analysisLanguageDialog.hidden = true;
-  executionMode = 'online';
+  executionMode = cloudflareFreeEdition ? 'online' : 'local';
   localEngineBase = null;
   finishIntroduction();
 });
@@ -511,8 +509,7 @@ unsupportedLanguageChange.addEventListener('click', () => {
   showAnalysisLanguageDialog();
 });
 
-fullDomainDownload.addEventListener('click', () => watchForLocalEngine());
-checkLocalEngine.addEventListener('click', () => void connectFullDomain());
+checkLocalEngine.addEventListener('click', () => void openLocalEdition());
 
 scopeButtons.forEach((button) => {
   button.addEventListener('click', () => {
@@ -607,7 +604,7 @@ function syncScope() {
   document.querySelectorAll('.page-only').forEach((item) => item.classList.toggle('hidden', scope !== 'page'));
   document.querySelector('.sample-size-field')?.classList.toggle('hidden', scope === 'page');
   document.querySelector('#mainInputLabel').textContent = scope === 'page' ? dictionary.exactPage : dictionary.domainInitial;
-  const localPageEdition = cloudflareFreeEdition && executionMode === 'local';
+  const localPageEdition = !cloudflareFreeEdition || executionMode === 'local';
   document.querySelector('#mainInputHint').textContent = scope === 'page'
     ? (localPageEdition ? dictionary.pageHintLocal : dictionary.pageHint)
     : dictionary.domainHint;
@@ -764,25 +761,24 @@ function showExecutionModeDialog() {
   document.querySelector('#executionModeEyebrow').textContent = isSpanish ? 'ANÁLISIS COMPLETO' : 'COMPLETE ANALYSIS';
   document.querySelector('#executionModeTitle').textContent = isSpanish ? 'Analiza un dominio completo' : 'Analyse a complete domain';
   document.querySelector('#executionModeText').textContent = isSpanish
-    ? 'Para recorrer sitemaps y enlaces internos, el análisis se ejecuta en tu ordenador. Desde esta web se analiza el HTML público disponible; el contenido que solo aparece tras JavaScript requiere abrir la edición local directamente.'
-    : 'To scan sitemaps and internal links, the analysis runs on your computer. From this website it analyzes the available public HTML; content that appears only after JavaScript requires opening the local edition directly.';
+    ? 'Para recorrer sitemaps y enlaces internos, el análisis se ejecuta en tu ordenador. La aplicación abre la edición completa directamente en una pestaña del navegador.'
+    : 'To scan sitemaps and internal links, the analysis runs on your computer. The application opens the complete edition directly in a browser tab.';
   fullDomainDownload.href = download.href;
   fullDomainDownload.textContent = isSpanish ? download.es : download.en;
   fullDomainDownload.hidden = !download.supported && /windows/i.test(`${navigator.userAgent || ''} ${navigator.platform || ''}`) === false;
   if (download.supported !== false) fullDomainDownload.setAttribute('download', '');
-  checkLocalEngine.textContent = isSpanish ? 'Ya he abierto la aplicación' : 'I have opened the application';
+  checkLocalEngine.textContent = isSpanish ? 'Abrir edición local' : 'Open local edition';
   checkLocalEngine.hidden = download.supported === false;
   executionModeStatus.innerHTML = isSpanish
-    ? `${download.supported === false ? 'El análisis de dominio completo con aplicación local está disponible actualmente solo para Windows. ' : ''}Al ejecutarla, se abrirá la edición completa en tu navegador. También puedes volver aquí: cuando detectemos la aplicación, esta ventana se cerrará sola.`
-    : `${download.supported === false ? 'Complete-domain analysis with the local application is currently available only on Windows. ' : ''}When you run it, the complete edition will open in your browser. You can also return here: this window closes automatically when the application is detected.`;
+    ? `${download.supported === false ? 'El análisis de dominio completo con aplicación local está disponible actualmente solo para Windows. ' : ''}Al ejecutarla se abrirá la edición completa en tu navegador. Haz el análisis en esa nueva pestaña. Si ya la has abierto y has vuelto aquí, pulsa “Abrir edición local”. Si Chrome solicita permiso para conectar con la aplicación, selecciónalo como permitido.`
+    : `${download.supported === false ? 'Complete-domain analysis with the local application is currently available only on Windows. ' : ''}When you run it, the complete edition opens in your browser. Run the analysis in that new tab. If you have returned here after opening it, select “Open local edition”. If Chrome asks for permission to connect to the application, allow it.`;
   document.querySelector('main').inert = true;
   executionModeDialog.hidden = false;
   fullDomainDownload.focus();
 }
 
-function activateFullDomain(base) {
-  stopWatchingForLocalEngine();
-  localEngineBase = base;
+function activateLocalDomain() {
+  localEngineBase = null;
   executionMode = 'local';
   searchVisibilityMode = false;
   inputSource = 'url';
@@ -792,61 +788,36 @@ function activateFullDomain(base) {
 }
 
 async function connectFullDomain() {
-  const base = await findLocalEngine();
-  if (base) {
-    activateFullDomain(base);
+  if (!cloudflareFreeEdition) {
+    activateLocalDomain();
     resetResults();
     return;
   }
-  showExecutionModeDialog();
-  watchForLocalEngine();
-}
-
-async function chooseAvailableEngine() {
-  // This follows the participant's simplest path: when the portable application
-  // is already open, use it immediately. A choice is needed only when no local
-  // engine is available.
   const base = await findLocalEngine();
   if (base) {
-    localEngineBase = base;
-    executionMode = 'local';
-    finishIntroduction();
+    window.location.assign(base);
     return;
   }
   showExecutionModeDialog();
 }
 
+async function openLocalEdition() {
+  const base = await findLocalEngine();
+  if (base) {
+    window.location.assign(base);
+    return;
+  }
+  executionModeStatus.textContent = language === 'es'
+    ? 'No se ha podido abrir la edición local. Mantén abierta la aplicación y vuelve a pulsar este botón. Si Chrome pregunta, permite la conexión con la aplicación local.'
+    : 'The local edition could not be opened. Keep the application open and press this button again. If Chrome asks, allow the connection to the local application.';
+}
+
 function finishIntroduction() {
-  stopWatchingForLocalEngine();
   executionModeDialog.hidden = true;
   document.querySelector('main').inert = false;
   updateEngineStatus();
   syncScope();
   inputUrls.focus();
-}
-
-function stopWatchingForLocalEngine() {
-  if (localEngineWatcher !== null) {
-    window.clearInterval(localEngineWatcher);
-    localEngineWatcher = null;
-  }
-}
-
-function watchForLocalEngine() {
-  stopWatchingForLocalEngine();
-  const connectWhenReady = async () => {
-    if (localEngineChecking || executionModeDialog.hidden) return;
-    localEngineChecking = true;
-    try {
-      const base = await findLocalEngine();
-      if (!base) return;
-      activateFullDomain(base);
-    } finally {
-      localEngineChecking = false;
-    }
-  };
-  void connectWhenReady();
-  localEngineWatcher = window.setInterval(() => void connectWhenReady(), 1200);
 }
 
 function updateEngineStatus() {

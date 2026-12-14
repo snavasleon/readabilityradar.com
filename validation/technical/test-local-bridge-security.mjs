@@ -8,9 +8,16 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { processingFingerprintMaterial } from '../../public/core/readability-core.mjs';
 
 const serverSource = await fs.readFile(new URL('../../server.mjs', import.meta.url), 'utf8');
+const publicAppSource = await fs.readFile(new URL('../../public/app.js', import.meta.url), 'utf8');
+const canonicalCoreSource = await fs.readFile(new URL('../../public/core/readability-core.mjs', import.meta.url), 'utf8');
+const packagedServerFingerprint = await fs.readFile(new URL('../../public/core/server-fingerprint.txt', import.meta.url), 'utf8');
+assert.equal(packagedServerFingerprint, serverSource, 'the packaged server fingerprint must remain byte-identical to server.mjs');
 assert.match(serverSource, /!requestPolicy\.publicBridge && \(exactPageMode \|\| dynamicSignals\.shouldRender\)/u);
 assert.match(serverSource, /static_public_bridge/u);
 assert.match(serverSource, /open the local edition directly to render JavaScript-only content/u);
+assert.match(publicAppSource, /window\.location\.assign\(base\)/u, 'the public page must hand complete-domain work to the local edition');
+assert.match(publicAppSource, /checkLocalEngine\.addEventListener\('click', \(\) => void openLocalEdition\(\)\)/u);
+assert.doesNotMatch(publicAppSource, /watchForLocalEngine|localEngineWatcher|localEngineChecking/u, 'the public page must not probe loopback automatically before a user action');
 
 async function availablePort() {
   const server = net.createServer();
@@ -52,9 +59,10 @@ try {
   const indexHtml = await index.text();
   assert.equal(index.status, 200);
   assert.doesNotMatch(indexHtml, /challenges\.cloudflare\.com/i);
-  const core = await fetch(`${base}/core/readability-core.mjs`);
+  const core = await fetch(`${base}/core/readability-core.browser.js`);
   assert.match(core.headers.get('content-type') || '', /^text\/javascript/i);
   const coreSource = await core.text();
+  assert.equal(coreSource, canonicalCoreSource, 'the browser module must remain byte-identical to the canonical shared core');
   for (const language of ['es', 'en']) {
     const demo = await fetch(`${base}/demo/${language}`);
     assert.equal(demo.status, 200, `local /demo/${language}`);
@@ -63,6 +71,21 @@ try {
   const dictionaryResponse = await fetch(`${base}/api/dictionary?language=es`);
   assert.equal(dictionaryResponse.status, 200);
   const spanishDictionary = await dictionaryResponse.json();
+
+  const bridgePreflight = await fetch(`${base}/api/analyze`, {
+    method: 'OPTIONS',
+    headers: {
+      origin: 'https://readabilityradar.com',
+      'access-control-request-method': 'POST',
+      'access-control-request-headers': 'content-type',
+      'access-control-request-private-network': 'true',
+    },
+  });
+  assert.equal(bridgePreflight.status, 204);
+  assert.equal(bridgePreflight.headers.get('access-control-allow-origin'), 'https://readabilityradar.com');
+  assert.match(bridgePreflight.headers.get('access-control-allow-methods') || '', /POST/u);
+  assert.match(bridgePreflight.headers.get('access-control-allow-headers') || '', /content-type/u);
+  assert.equal(bridgePreflight.headers.get('access-control-allow-private-network'), 'true');
 
   for (const input of [
     `http://127.0.0.1:${port}/demo/es`,
@@ -167,7 +190,7 @@ try {
   assert.equal(frenchResult.pages[0].exclusionCategory, 'language');
   assert.equal(frenchResult.pages[0].extraction.detectedPageLanguage, 'fr');
   assert.equal(frenchResult.summary.analyzed, 0);
-  console.log('PASS: local edition avoids Turnstile, serves shared demos and the shared module, keeps exact pages outside the legacy multi-page deadline, blocks public-web requests to private network targets, and keeps JavaScript rendering out of public-site bridge requests.');
+  console.log('PASS: local edition avoids Turnstile, serves shared demos and the shared module, keeps exact pages outside the legacy multi-page deadline, blocks public-web requests to private network targets, sends a CORS-compatible loopback preflight response, keeps JavaScript rendering out of public-site bridge requests, and hands complete-domain work to the directly opened local edition.');
 } finally {
   child.kill();
   await Promise.race([once(child, 'exit'), wait(2_000)]);
