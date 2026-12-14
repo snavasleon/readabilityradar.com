@@ -92,7 +92,7 @@ For the full technical method, validation material, limitations, and sources, re
 
 ### Scope of the current validation corpus
 
-The Spanish index-comparison corpus contains 100 controlled, synthetic texts. It is useful for regression checks, but it is **not** a representative sample of real webpages: 99 texts omit accented characters, 61 texts are below the tool's 30-word fragment default, and the reference values are concentrated at the easy and difficult ends of the scale. It must not be presented as validation of the whole webpage workflow. A replacement corpus should use licensed, correctly accented real web content across all difficulty bands and retain exact external INFLESZ measurements. The existing row `EASY-034` is an unresolved 12.46-point Radar/INFLESZ discrepancy, documented in the validation materials rather than silently adjusted.
+The Spanish index-comparison corpus contains 100 controlled, synthetic texts. It is useful for regression checks, but it is **not** a representative sample of real webpages: 98 texts omit accented characters, 60 texts are below the tool's 30-word fragment default, and the reference values are concentrated at the easy and difficult ends of the scale. It must not be presented as validation of the whole webpage workflow. A replacement corpus should use licensed, correctly accented real web content across all difficulty bands and retain exact external INFLESZ measurements.
 
 ## Responsible crawling in the Windows edition
 

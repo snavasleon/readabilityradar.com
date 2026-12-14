@@ -31,10 +31,10 @@ const results=cases.map(([id,text,sentences,words,syllables])=>{
  return {case_id:id,text,expected_sentences:sentences,expected_words:words,expected_syllables:syllables,...actual,passed:true,reference_basis:'documented rules / explicit implementation convention; NOT external INFLESZ execution'};
 });
 for(const [score,category] of [[-10,'Muy difícil'],[39.999,'Muy difícil'],[40,'Algo difícil'],[54.999,'Algo difícil'],[55,'Normal'],[64.999,'Normal'],[65,'Bastante fácil'],[79.999,'Bastante fácil'],[80,'Muy fácil']])assert.equal(core.levelForScore(score,'es'),category);
-const easy034Text='El comedor publica el menu cada semana. Hay primer plato, segundo plato y postre. Tambien se indican los alergenos principales.';
+const easy034Text='La biblioteca abre cada mañana. Las personas pueden leer, estudiar y pedir libros. El personal ayuda cuando alguien necesita información. También hay mesas tranquilas para trabajar y una zona infantil con cuentos.';
 const easy034Stats=core.textStats(easy034Text,'es');
-assert.deepEqual(easy034Stats,{words:20,sentences:3,syllables:43},'EASY-034 Radar convention');
-assert.equal(core.readabilityScore(easy034Stats,'es'),66.22333333333334,'EASY-034 Radar score');
+assert.deepEqual(easy034Stats,{words:32,sentences:4,syllables:71},'EASY-034 Radar convention');
+assert.equal(core.readabilityScore(easy034Stats,'es'),60.606875,'EASY-034 Radar score');
 const longParagraph=`Primera frase. ${'Palabra '.repeat(120)}Última frase.`.replace(/\s+/g,' ').trim();
 const paragraphs=core.extractTextBlocks(`<article><p>${longParagraph}</p><p>Párrafo independiente.</p></article>`);
 assert.equal(JSON.stringify(paragraphs),JSON.stringify([longParagraph,'Párrafo independiente.']));

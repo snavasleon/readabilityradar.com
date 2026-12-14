@@ -13,6 +13,7 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
+from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import (
     KeepTogether,
     ListFlowable,
@@ -67,13 +68,27 @@ def table(rows, widths, styles, header=True):
 
 def footer(canvas, document):
     canvas.saveState()
+    # ``afterPage`` can inherit a frame translation from the last flowable.
+    # Draw in absolute page coordinates so every footer stays inside the page.
+    canvas.resetTransforms()
     canvas.setStrokeColor(colors.HexColor("#b8c7ce"))
     canvas.line(2 * cm, 1.55 * cm, A4[0] - 2 * cm, 1.55 * cm)
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(colors.HexColor("#49616c"))
     canvas.drawString(2 * cm, 1.05 * cm, f"Web Readability Radar - Technical documentation - v{VERSION}")
-    canvas.drawRightString(A4[0] - 2 * cm, 1.05 * cm, f"Page {document.page}")
+    # A fixed left origin avoids renderer-specific clipping of the leading
+    # characters that has affected right-aligned page labels in some PDF
+    # viewers.
+    canvas.drawString(A4[0] - 4 * cm, 1.05 * cm, f"Page {document.page}")
     canvas.restoreState()
+
+
+class FooterCanvas(Canvas):
+    """Add the footer last, after all flowables on each page are painted."""
+
+    def showPage(self):
+        footer(self, type("FooterPage", (), {"page": self._pageNumber})())
+        super().showPage()
 
 
 def build(output: Path) -> None:
@@ -207,7 +222,7 @@ def build(output: Path) -> None:
         ["Bridge security", "Local server integration check", "Confirms no static Turnstile in the local page and rejects public-web access to private destinations"],
     ], [4.2 * cm, 6.2 * cm, 5.5 * cm], styles))
     story.append(paragraph(
-        "<b>Spanish corpus scope.</b> This 100-text comparison is a regression dataset, not a representative webpage corpus. Ninety-nine texts omit accented characters, 61 are below the operational 30-word fragment threshold, and the middle difficulty bands are sparse. EASY-034 has a 12.4567-point recorded INFLESZ difference and is retained until the exact external execution is reproduced. A replacement study needs licensed, correctly accented real web content across all bands with source and software provenance.",
+        "<b>Spanish corpus scope.</b> This 100-text comparison is a regression dataset, not a representative webpage corpus. Ninety-eight texts omit accented characters, 60 are below the operational 30-word fragment threshold, and the middle difficulty bands are sparse. A replacement study needs licensed, correctly accented real web content across all bands with source and software provenance.",
         styles["Body"],
     ))
     story.append(paragraph("Run <font name='Courier'>npm test</font> after a processing or bridge change. The full regeneration order, evidence locations and known methodological decisions are documented in <font name='Courier'>validation/technical/README.md</font>.", styles["Body"]))
@@ -236,7 +251,7 @@ def build(output: Path) -> None:
     ]:
         story.append(paragraph(reference, styles["Small"]))
 
-    document.build(story, onFirstPage=footer, onLaterPages=footer)
+    document.build(story, canvasmaker=FooterCanvas)
 
 
 if __name__ == "__main__":

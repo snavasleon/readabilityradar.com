@@ -3,13 +3,14 @@ import {loadCore} from './load-core.mjs';
 const {core,sha256}=await loadCore();
 const inputs=JSON.parse(await fs.readFile(new URL('impact-input.json',import.meta.url),'utf8'));
 const summary={server_sha256:sha256};
+const spanishTokenTexts=text=>String(text).normalize('NFC').toLowerCase().match(/\b(?:v\.g|p\.ej)(?=\.|\s|$)|\p{L}+(?:[-'\u2010\u2011]\p{L}+)*|\p{N}+(?:[.,]\p{N}+)*|[\p{Sc}\p{Sm}%@#&\u2030\u00a7\u00a9\u00ae]/gu)??[];
 for(const language of ['es','en']){
  const folder=language==='es'?'spanish':'english';
  const refs=JSON.parse((await fs.readFile(new URL(`../${folder}/technical/syllables/reference-counts.json`,import.meta.url),'utf8')).replace(/^\uFEFF/,''));
  const dictionary=new Map(refs.filter(r=>r.reference!=='').map(r=>[r.word,Number(r.reference)]));
  const rows=inputs[language].map(row=>{
   const stats=core.textStats(row.text,language);
-  const tokens=language==='es'?core.spanishTokens(row.text).map(t=>t.text):(row.text.toLowerCase().match(/[a-záéíóúüñàèìòùâêîôûäëïöüç]+(?:['-][a-záéíóúüñàèìòùâêîôûäëïöüç]+)?/gi)??[]);
+  const tokens=language==='es'?spanishTokenTexts(row.text):(row.text.toLowerCase().match(/[a-záéíóúüñàèìòùâêîôûäëïöüç]+(?:['-][a-záéíóúüñàèìòùâêîôûäëïöüç]+)?/gi)??[]);
   let covered=0,change=0;
   for(const token of tokens)if(dictionary.has(token)){covered++;change+=dictionary.get(token)-core.countSyllables(token,language);}
   const original=core.readabilityScore(stats,language),substituted=core.readabilityScore({...stats,syllables:stats.syllables+change},language);

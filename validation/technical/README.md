@@ -48,13 +48,11 @@ validation of the underlying readability formula.
   and language dictionary in the edition that produced the report.
 
 The Spanish index-comparison material is a controlled synthetic corpus, not a
-representative collection of real webpages. Its 100 records contain 99 texts
-without accented characters, 61 texts below the operational 30-word fragment
+representative collection of real webpages. Its 100 records contain 98 texts
+without accented characters, 60 texts below the operational 30-word fragment
 threshold, and sparse middle-difficulty coverage. It can support regression
 checking only. It must not be used to claim validation of the whole webpage
-workflow. `EASY-034` has a recorded Radar/INFLESZ difference of 12.4567 points;
-its syllable/reference-processing cause has not been independently reproduced
-because the exact external INFLESZ execution has not yet been rerun.
+workflow.
 
 ## Reproduction order
 

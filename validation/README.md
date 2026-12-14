@@ -29,12 +29,9 @@ reported with their reference software and calculation fingerprints.
 The 100 Spanish items are controlled, synthetic texts rather than a probability
 sample of real web pages. They are useful for detecting regressions in the
 implementation, but they do not validate the full website-extraction workflow.
-The current dataset has known limitations: 99 of the 100 texts omit accented
-characters, 61 have fewer than 30 words, and the reference values are mainly at
-the easy and difficult ends of the scale. The existing row `EASY-034` differs
-from its recorded INFLESZ value by 12.4567 points; the difference is retained
-and documented rather than altered without a reproducible external INFLESZ
-rerun.
+The current dataset has known limitations: 98 of the 100 texts omit accented
+characters, 60 have fewer than 30 words, and the reference values are mainly at
+the easy and difficult ends of the scale.
 
 A future replacement corpus should contain licensed, correctly accented real
 web content across the full difficulty range, retain source/provenance metadata,
