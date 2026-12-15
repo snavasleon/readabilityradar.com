@@ -72,6 +72,7 @@ No Node.js installation is needed for the download. Windows may show a first-lau
 - Crawling and optional browser rendering happen in the directly opened local edition on the user's own computer.
 - The public page can only request a user-initiated handoff to that local edition; it does not submit a complete-domain crawl across the public-to-local connection.
 - The local service continues to reject loopback, private, link-local, metadata, reserved, credentialed, and sensitive network destinations when applying public-web restrictions, and checks redirects to protect against DNS rebinding.
+- On Windows, the local edition keeps Node's bundled certificate authorities and also uses the operating system's trusted certificate store. It does not disable TLS certificate verification.
 
 The Turnstile secret exists only as an encrypted Cloudflare Worker secret. It is not included in this repository, the Windows download, or browser code.
 

@@ -15,6 +15,8 @@ assert.equal(packagedServerFingerprint, serverSource, 'the packaged server finge
 assert.match(serverSource, /!requestPolicy\.publicBridge && \(exactPageMode \|\| dynamicSignals\.shouldRender\)/u);
 assert.match(serverSource, /static_public_bridge/u);
 assert.match(serverSource, /open the local edition directly to render JavaScript-only content/u);
+assert.match(serverSource, /getCACertificates\('system'\)/u, 'the Windows local edition must incorporate trusted system certificates');
+assert.match(serverSource, /setDefaultCACertificates\([\s\S]*bundled[\s\S]*system[\s\S]*\)/u, 'system certificates must supplement, not replace, bundled Node certificates');
 assert.match(publicAppSource, /window\.location\.assign\(base\)/u, 'the public page must hand complete-domain work to the local edition');
 assert.match(publicAppSource, /checkLocalEngine\.addEventListener\('click', \(\) => void openLocalEdition\(\)\)/u);
 assert.doesNotMatch(publicAppSource, /watchForLocalEngine|localEngineWatcher|localEngineChecking/u, 'the public page must not probe loopback automatically before a user action');

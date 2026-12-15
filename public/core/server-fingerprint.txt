@@ -10,6 +10,7 @@ import { tmpdir, homedir } from 'node:os';
 import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { getCACertificates, setDefaultCACertificates } from 'node:tls';
 import { createReadabilityCore, MAX_HTML_CHARS, processingFingerprintMaterial } from './public/core/readability-core.mjs';
 import { parseRobotsTxt, robotsFailurePolicy } from './lib/robots-policy.mjs';
 
@@ -28,7 +29,25 @@ const execFileAsync = promisify(execFile);
 const analysisJobs = new Map();
 const hostRequestSchedule = new Map();
 const hostCrawlDelays = new Map();
-const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.6 (+https://readabilityradar.com/; local readability analysis)';
+const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.7 (+https://readabilityradar.com/; local readability analysis)';
+
+// The packaged Windows runtime otherwise uses Node's bundled certificate list
+// alone. Keep those roots and add Windows' trusted roots so a public website
+// accepted by the operating system is not incorrectly reported as an
+// unreachable robots.txt endpoint. TLS verification stays fully enabled.
+configureTrustedCertificates();
+
+function configureTrustedCertificates() {
+  try {
+    const system = getCACertificates('system');
+    if (!system.length) return;
+    const bundled = getCACertificates('bundled');
+    setDefaultCACertificates([...new Set([...bundled, ...system])]);
+  } catch {
+    // Older Node runtimes may not expose system certificates. Their normal
+    // bundled verification remains in place rather than disabling TLS checks.
+  }
+}
 const REMOTE_BRIDGE_ORIGINS = new Set([
   'https://readabilityradar.com',
   'https://www.readabilityradar.com',
