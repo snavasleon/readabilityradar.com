@@ -279,19 +279,48 @@ export function createReadabilityCore({
       .filter(word => word.length > 1);
     if (!words.length) return 'unknown';
     const samples = new Set(words.slice(0, 180));
-    const hasSpanishChars = /[áéíóúüñ¿¡]/i.test(text);
-    const hasFrenchChars = /[àâæçéèêëîïôœùûüÿ]/i.test(text);
-    const dictionaries = {
-      es: ['de', 'la', 'el', 'los', 'las', 'que', 'en', 'y', 'del', 'para', 'con', 'una', 'por', 'universidad', 'estudiantes', 'investigacion', 'formacion'],
-      en: ['the', 'and', 'of', 'to', 'in', 'for', 'with', 'that', 'this', 'are', 'is', 'students', 'research', 'university', 'education', 'through'],
-      fr: ['de', 'la', 'le', 'les', 'des', 'du', 'et', 'en', 'pour', 'avec', 'une', 'dans', 'est', 'universite', 'recherche', 'enseignement', 'etudiants'],
+    // This is a deliberately small, transparent language screen rather than a
+    // general-purpose language-identification model. Its job is to prevent a
+    // Spanish or English readability formula from being applied to the nearby
+    // Romance languages most likely to be mistaken for Spanish. Markers are
+    // chosen for contrast, not for linguistic coverage, and a tie is unknown.
+    const profiles = {
+      es: {
+        markers: ['el', 'los', 'las', 'del', 'con', 'una', 'para', 'por', 'que', 'universidad', 'universidades', 'estudiantes', 'investigacion', 'formacion', 'intercambios', 'estancias', 'academicas', 'facultad'],
+        strong: ['ñ', '¿', '¡'],
+      },
+      en: {
+        markers: ['the', 'and', 'of', 'to', 'in', 'for', 'with', 'that', 'this', 'are', 'is', 'students', 'research', 'university', 'education', 'through'],
+        strong: [],
+      },
+      fr: {
+        markers: ['le', 'les', 'des', 'du', 'et', 'pour', 'avec', 'une', 'dans', 'est', 'universite', 'recherche', 'enseignement', 'etudiants', 'resultats'],
+        strong: ['à', 'â', 'æ', 'ç', 'è', 'ê', 'ë', 'î', 'ï', 'ô', 'œ', 'ù', 'û', 'ÿ'],
+      },
+      pt: {
+        markers: ['uma', 'um', 'os', 'das', 'dos', 'nao', 'com', 'aos', 'universidade', 'estudantes', 'informacao', 'investigacao', 'formacao', 'apoio', 'equipa', 'atividades'],
+        strong: ['ã', 'õ', 'ç'],
+      },
+      ca: {
+        markers: ['els', 'les', 'dels', 'amb', 'per', 'aquest', 'aquesta', 'universitat', 'estudiants', 'recerca', 'informacio', 'formacio', 'suport', 'families', 'activitats'],
+        strong: ['l·l'],
+      },
+      gl: {
+        markers: ['unha', 'persoas', 'tamén', 'conecemento', 'paxina', 'lingua', 'universidade', 'estudantes', 'investigacion', 'formacion', 'apoio', 'equipo', 'actividades'],
+        strong: ['ñ'],
+      },
     };
-    const scores = Object.fromEntries(Object.entries(dictionaries).map(([lang, markers]) => [lang, markers.filter(marker => samples.has(marker)).length]));
-    if (hasSpanishChars) scores.es += 2;
-    if (hasFrenchChars) scores.fr += 2;
+    const normalizedText = String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const scores = Object.fromEntries(Object.entries(profiles).map(([lang, profile]) => {
+      const markerScore = profile.markers.filter(marker => samples.has(marker)).length;
+      const strongScore = profile.strong.reduce((total, marker) => total + (String(text).toLowerCase().includes(marker) ? 2 : 0), 0);
+      return [lang, markerScore + strongScore];
+    }));
+    // Character clues that survive normalisation are intentionally limited to
+    // unmistakable cases. Accented vowels alone are shared by several languages.
     if (/\b(the|and|of|to|with|through|research|students|university)\b/i.test(text)) scores.en += 2;
-    if (/\b(el|los|las|que|para|universidad|estudiantes|investigacion)\b/i.test(text)) scores.es += 2;
-    if (/\b(le|les|des|dans|universite|recherche|enseignement|etudiants)\b/i.test(String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) scores.fr += 2;
+    if (/\b(el|los|las|que|para|universidad|estudiantes|investigacion)\b/i.test(normalizedText)) scores.es += 2;
+    if (/\b(le|les|des|dans|universite|recherche|enseignement|etudiants)\b/i.test(normalizedText)) scores.fr += 2;
     const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
     if (ranked[0][1] === 0 || ranked[0][1] === ranked[1][1]) return 'unknown';
     return ranked[0][0];
@@ -465,9 +494,13 @@ export function createReadabilityCore({
     const pageText = extractVisibleText(html);
     const declaredLanguage = extractDeclaredLanguage(html);
     const detectedPageLanguage = detectTextLanguage(pageText);
-    const pageLanguage = detectedPageLanguage === 'unknown' && declaredLanguage
+    // A declared language other than Spanish or English is a safety boundary:
+    // do not replace it with an imperfect lexical guess and accidentally apply
+    // Spanish/English scoring. For declared Spanish/English, a confident text
+    // detector can still identify content in another language.
+    const pageLanguage = declaredLanguage && !['es', 'en'].includes(declaredLanguage)
       ? declaredLanguage
-      : detectedPageLanguage;
+      : (detectedPageLanguage === 'unknown' && declaredLanguage ? declaredLanguage : detectedPageLanguage);
     const preliminaryBlocks = extractTextBlocks(html).map((text, index) => {
       const detected = detectTextLanguage(text);
       return { text: text.trim(), sourceIndex: index + 1, detectedLanguage: detected, stats: textStats(text, normalizedLanguage) };
@@ -491,7 +524,9 @@ export function createReadabilityCore({
       block.detectedLanguage !== normalizedLanguage && !incidentalUnconfirmedBlocks.includes(block),
     );
     const unsupportedLanguageCodes = [...new Set([
-      ...materialOtherLanguageBlocks.filter(block => !['es', 'en'].includes(block.detectedLanguage)).map(block => block.detectedLanguage),
+      ...materialOtherLanguageBlocks
+        .filter(block => !['es', 'en', 'unknown'].includes(block.detectedLanguage))
+        .map(block => block.detectedLanguage),
       ...(!['es', 'en'].includes(pageLanguage) ? [pageLanguage] : []),
     ].filter(Boolean))];
     const unsupportedLanguagePresent = unsupportedLanguageCodes.length > 0;
@@ -510,12 +545,12 @@ export function createReadabilityCore({
     const mixedLanguage = selectedLanguageBlocks.length > 0 && materialOtherLanguageBlocks.length > 0;
     let scoreText = pageText;
     let scoreBasis = 'full_page_text';
-    // A page is never scored when it contains a material unconfirmed or
-    // unsupported language signal. This is intentionally conservative: Radar
-    // currently supports Spanish and English only, and must not apply either
-    // formula to another language. Incidental short UI microcopy was excluded
-    // from language eligibility above; Spanish-English mixing is handled
-    // separately below.
+    // A page is never scored when it contains a known unsupported language.
+    // Unknown text is not evidence of another language: it is excluded from
+    // the score and fragments, but cannot invalidate an otherwise clearly
+    // Spanish or English page. This avoids rejecting ordinary Spanish pages
+    // just because short headings or institutional labels lack enough markers.
+    // Spanish-English mixing is handled separately below.
     let pageScoreEligible = pageLanguage === normalizedLanguage && !unsupportedLanguagePresent;
     if (mixedLanguage && !unsupportedLanguagePresent) {
       // A language-specific formula must never be applied to text detected in a

@@ -29,24 +29,30 @@ const execFileAsync = promisify(execFile);
 const analysisJobs = new Map();
 const hostRequestSchedule = new Map();
 const hostCrawlDelays = new Map();
-const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.7 (+https://readabilityradar.com/; local readability analysis)';
+const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.8 (+https://readabilityradar.com/; local readability analysis)';
 
 // The packaged Windows runtime otherwise uses Node's bundled certificate list
 // alone. Keep those roots and add Windows' trusted roots so a public website
 // accepted by the operating system is not incorrectly reported as an
-// unreachable robots.txt endpoint. TLS verification stays fully enabled.
-configureTrustedCertificates();
+// unreachable robots.txt endpoint. The list is also passed explicitly to the
+// pinned HTTPS requester below: some packaged Node runtimes initialise fetch
+// before their global certificate configuration takes effect. TLS verification
+// remains fully enabled in both cases.
+const trustedCertificateAuthorities = configureTrustedCertificates();
 
 function configureTrustedCertificates() {
   try {
     const system = getCACertificates('system');
     if (!system.length) return;
     const bundled = getCACertificates('bundled');
-    setDefaultCACertificates([...new Set([...bundled, ...system])]);
+    const trusted = [...new Set([...bundled, ...system])];
+    setDefaultCACertificates(trusted);
+    return trusted;
   } catch {
     // Older Node runtimes may not expose system certificates. Their normal
     // bundled verification remains in place rather than disabling TLS checks.
   }
+  return null;
 }
 const REMOTE_BRIDGE_ORIGINS = new Set([
   'https://readabilityradar.com',
@@ -1007,6 +1013,7 @@ async function analyzePage(candidate, language, minWords, minFragmentWords, exac
     const pageLanguage = processed.detectedPageLanguage;
     const fragments = processed.fragments;
     const extraction = processed.extraction;
+    const hasUnconfirmedLanguageText = Number(extraction.unconfirmedLanguageWords ?? 0) > 0;
     if (!processed.pageScoreEligible) {
       const mixed = extraction.languageStatus === 'mixed';
       return {
@@ -1047,9 +1054,13 @@ async function analyzePage(candidate, language, minWords, minFragmentWords, exac
         stats.words < minWords ? shortPageReason(language, stats.words, html.length, renderedFallbackUsed) : '',
         renderedFallbackUsed ? renderedPageReason(language, renderReason) : '',
         processed.scoreBasis === 'selected_language_paragraphs'
-          ? (language === 'en'
-              ? 'Mixed-language page: the score uses only paragraphs identified as English.'
-              : 'Página con varios idiomas: la puntuación usa solo los párrafos identificados como español.')
+          ? (hasUnconfirmedLanguageText
+              ? (language === 'en'
+                  ? 'Some paragraph text did not have enough language evidence and was excluded. The score uses only paragraphs identified as English.'
+                  : 'Parte del texto de párrafos no tuvo evidencia lingüística suficiente y se ha excluido. La puntuación usa solo los párrafos identificados como español.')
+              : (language === 'en'
+                  ? 'Mixed-language page: the score uses only paragraphs identified as English.'
+                  : 'Página con varios idiomas: la puntuación usa solo los párrafos identificados como español.'))
           : '',
         staticBridgeDynamicContent ? publicBridgeStaticPageReason(language, dynamicSignals.reason) : '',
       ].filter(Boolean).join(' '),
@@ -1223,6 +1234,12 @@ async function fetchText(url, accept, isAllowedContentType = () => true, timeout
   if (requestPolicy.publicBridge) {
     return fetchPublicBridgeText(url, accept, isAllowedContentType, budgetMs);
   }
+  // Use the explicitly supplied Windows + bundled certificate authorities for
+  // local crawling too. This avoids a packaged-runtime discrepancy where the
+  // browser trusts a website but Node's fetch rejects its valid chain.
+  if (trustedCertificateAuthorities?.length) {
+    return fetchSystemTrustedText(url, accept, isAllowedContentType, budgetMs);
+  }
   const target = new URL(url);
   const maxRedirects = 0;
   for (let redirects = 0; redirects <= maxRedirects; redirects += 1) {
@@ -1245,6 +1262,26 @@ async function fetchText(url, accept, isAllowedContentType = () => true, timeout
     } finally {
       controller.abort();
     }
+  }
+  throw new Error('TOO_MANY_REDIRECTS');
+}
+
+async function fetchSystemTrustedText(value, accept, isAllowedContentType, timeoutMs) {
+  const startedAt = Date.now();
+  let target = await resolveSystemTrustedTarget(value);
+  for (let redirects = 0; redirects <= 4; redirects += 1) {
+    const remainingMs = Math.max(1, timeoutMs - (Date.now() - startedAt));
+    const response = await requestPinnedPublicTarget(target, accept, remainingMs);
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.location;
+      if (!location) throw new Error('REDIRECT_WITHOUT_DESTINATION');
+      target = await resolveSystemTrustedTarget(new URL(Array.isArray(location) ? location[0] : location, target.url).href);
+      continue;
+    }
+    if (response.status < 200 || response.status >= 300) throw new Error(`HTTP ${response.status}`);
+    const contentType = String(response.headers['content-type'] ?? '');
+    if (!isAllowedContentType(contentType)) throw new Error('The response content type is not supported.');
+    return assertSupportedHtmlSize(response.text);
   }
   throw new Error('TOO_MANY_REDIRECTS');
 }
@@ -1282,8 +1319,17 @@ function requestPinnedPublicTarget(target, accept, timeoutMs) {
       // Never reuse a socket selected for a previous hostname. The custom
       // lookup pins this request to the verified public address above.
       agent: false,
-      lookup: (_name, _options, callback) => callback(null, address, family),
-      ...(url.protocol === 'https:' ? { servername: hostname } : {}),
+      lookup: (_name, options, callback) => {
+        // Node may request all addresses when automatic family selection is
+        // enabled. Honour both lookup callback shapes; returning a scalar for
+        // an `all: true` request otherwise becomes an undefined IP address.
+        if (options?.all) callback(null, [{ address, family }]);
+        else callback(null, address, family);
+      },
+      ...(url.protocol === 'https:' ? {
+        servername: hostname,
+        ...(trustedCertificateAuthorities?.length ? { ca: trustedCertificateAuthorities } : {}),
+      } : {}),
       headers: {
         host: url.host,
         'user-agent': CRAWLER_USER_AGENT,
@@ -1350,6 +1396,21 @@ async function resolvePublicBridgeTarget(value) {
   }
   // `lookup` reports the address family, which lets requestPinnedPublicTarget
   // bypass a second DNS lookup without weakening TLS hostname validation.
+  return { url, address: addresses[0].address, family: addresses[0].family };
+}
+
+async function resolveSystemTrustedTarget(value) {
+  let url;
+  try {
+    url = new URL(String(value));
+  } catch {
+    throw new Error('Invalid URL');
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Invalid URL');
+  url.hash = '';
+  const hostname = url.hostname.replace(/^\[|\]$/g, '');
+  const addresses = await lookup(hostname, { all: true, verbatim: true });
+  if (!addresses.length) throw new Error('DNS_LOOKUP_FAILED');
   return { url, address: addresses[0].address, family: addresses[0].family };
 }
 

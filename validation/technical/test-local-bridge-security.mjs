@@ -16,7 +16,11 @@ assert.match(serverSource, /!requestPolicy\.publicBridge && \(exactPageMode \|\|
 assert.match(serverSource, /static_public_bridge/u);
 assert.match(serverSource, /open the local edition directly to render JavaScript-only content/u);
 assert.match(serverSource, /getCACertificates\('system'\)/u, 'the Windows local edition must incorporate trusted system certificates');
-assert.match(serverSource, /setDefaultCACertificates\([\s\S]*bundled[\s\S]*system[\s\S]*\)/u, 'system certificates must supplement, not replace, bundled Node certificates');
+assert.match(serverSource, /const trusted = \[\.\.\.new Set\(\[\.\.\.bundled, \.\.\.system\]\)\];/u, 'system certificates must supplement, not replace, bundled Node certificates');
+assert.match(serverSource, /setDefaultCACertificates\(trusted\)/u, 'the merged certificate authorities must become the runtime default');
+assert.match(serverSource, /fetchSystemTrustedText\(/u, 'local crawling must explicitly use the system-trusted HTTPS requester when available');
+assert.match(serverSource, /ca: trustedCertificateAuthorities/u, 'the pinned HTTPS requester must receive the trusted certificate authorities explicitly');
+assert.match(serverSource, /options\?\.all[\s\S]*\[\{ address, family \}\]/u, 'the pinned DNS lookup must return the array shape Node requests for automatic family selection');
 assert.match(publicAppSource, /window\.location\.assign\(base\)/u, 'the public page must hand complete-domain work to the local edition');
 assert.match(publicAppSource, /checkLocalEngine\.addEventListener\('click', \(\) => void openLocalEdition\(\)\)/u);
 assert.doesNotMatch(publicAppSource, /watchForLocalEngine|localEngineWatcher|localEngineChecking/u, 'the public page must not probe loopback automatically before a user action');

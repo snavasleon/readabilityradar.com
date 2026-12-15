@@ -711,8 +711,8 @@ function showAnalysisLanguageDialog() {
 
 function languageDisplayName(code, interfaceLanguage = language) {
   const names = interfaceLanguage === 'es'
-    ? { es: 'español', en: 'inglés', fr: 'francés', unknown: 'un idioma no identificado' }
-    : { es: 'Spanish', en: 'English', fr: 'French', unknown: 'an unidentified language' };
+    ? { es: 'español', en: 'inglés', fr: 'francés', pt: 'portugués', ca: 'catalán', gl: 'gallego', unknown: 'un idioma no identificado' }
+    : { es: 'Spanish', en: 'English', fr: 'French', pt: 'Portuguese', ca: 'Catalan', gl: 'Galician', unknown: 'an unidentified language' };
   return names[code] ?? (interfaceLanguage === 'es' ? `el idioma “${code}”` : `the “${code}” language`);
 }
 
@@ -1633,10 +1633,15 @@ function donutSegments(counts) {
 
 function pageCard(page, dictionary) {
   const labels = analysisLabels();
+  const hasUnconfirmedLanguageText = Number(page.extraction?.unconfirmedLanguageWords ?? 0) > 0;
   const languageNote = page.extraction?.languageStatus === 'mixed_selected'
-    ? (language === 'es'
-        ? ` Página con varios idiomas: la puntuación usa solo los párrafos en español (${Math.round((page.extraction.selectedLanguageShare ?? 0) * 100)} % del texto de párrafos reconocido).`
-        : ` Mixed-language page: the score uses only English paragraphs (${Math.round((page.extraction.selectedLanguageShare ?? 0) * 100)}% of recognised paragraph text).`)
+    ? (hasUnconfirmedLanguageText
+        ? (language === 'es'
+            ? ` Se excluyeron bloques sin evidencia lingüística suficiente; la puntuación usa solo los párrafos identificados como español (${Math.round((page.extraction.selectedLanguageShare ?? 0) * 100)} % del texto de párrafos reconocido).`
+            : ` Text blocks without enough language evidence were excluded; the score uses only paragraphs identified as English (${Math.round((page.extraction.selectedLanguageShare ?? 0) * 100)}% of recognised paragraph text).`)
+        : (language === 'es'
+            ? ` Página con varios idiomas: la puntuación usa solo los párrafos en español (${Math.round((page.extraction.selectedLanguageShare ?? 0) * 100)} % del texto de párrafos reconocido).`
+            : ` Mixed-language page: the score uses only English paragraphs (${Math.round((page.extraction.selectedLanguageShare ?? 0) * 100)}% of recognised paragraph text).`))
     : '';
   return `
     <article class="page-card">

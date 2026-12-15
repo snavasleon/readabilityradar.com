@@ -84,11 +84,13 @@ colon, URLs, decimal values and documented common abbreviations are explicit
 implementation decisions. Changing them requires an author decision and a
 fresh validation run before new evidence can be attributed to the project.
 
-Pages with a declared or detected unsupported language, or a material
-unconfirmed paragraph language (four or more lexical words), do not receive a
-score. Isolated unconfirmed interface microcopy of fewer than four words does
-not determine the page language and does not create a fragment. A
-Spanish-English mixed page can receive a score only when the selected language
-accounts for at least 80% of paragraph text; only that language's paragraphs
-are used. Common consent/menu exclusions are intentionally conservative
-heuristics; the exact fragments remain visible in the report for human review.
+Pages with a declared or detected unsupported language do not receive a score.
+The transparent screen explicitly distinguishes French, Portuguese, Catalan
+and Galician from Spanish, as well as English. Text for which the screen has
+insufficient evidence is excluded from fragments and the page score; it is not
+treated as proof of an unsupported language and therefore cannot invalidate an
+otherwise clearly Spanish or English page. A Spanish-English mixed page can
+receive a score only when the selected language accounts for at least 80% of
+paragraph text; only that language's paragraphs are used. Common consent/menu
+exclusions are intentionally conservative heuristics; the exact fragments
+remain visible in the report for human review.
