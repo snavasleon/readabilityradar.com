@@ -1,7 +1,7 @@
 // Browser-side runner for one public web page or an uploaded HTML file.
 // The browser module is byte-identical to the canonical .mjs shared core. It
 // has a .js extension so the packaged Windows edition can serve it reliably.
-import { createReadabilityCore, MAX_HTML_CHARS } from './core/readability-core.browser.js?v=release-1.1.11';
+import { createReadabilityCore, MAX_HTML_CHARS } from './core/readability-core.browser.js?v=release-1.1.12';
 
 const MAX_PAGES = 1;
 const MAX_CANDIDATES = 1;
@@ -89,7 +89,7 @@ export async function analyzeOnline(input, progress = () => {}) {
     const detail = pages.map(page => page.reason).filter(Boolean)[0];
     throw new Error(language === 'es'
       ? `No se pudo descargar y analizar la página.${detail ? ` ${detail}` : ''}`
-      : `The page could not be retrieved and analysed.${detail ? ` ${detail}` : ''}`);
+      : `The page could not be retrieved and analyzed.${detail ? ` ${detail}` : ''}`);
   }
   return makeResult({ language, scope, candidates, selected, pages, domains, input, core, minWords, minFragmentWords });
 }

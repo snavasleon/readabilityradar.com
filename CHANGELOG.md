@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.1.12 — 16 December 2026
+
+### Clearer results and reports
+
+- The single-page summary now shows the page score and Flesch/INFLESZ level
+  immediately, rather than making users open a report to find it.
+- Fragment cards now lead with the actual text. They explain the two score
+  drivers—words per sentence and syllables per word—and identify which has the
+  larger formula contribution. Long identifiers move to secondary metadata.
+- Negative scores now explain that they are valid formula outputs indicating
+  very high estimated linguistic difficulty, not calculation failures.
+- The brief report explicitly labels shortened quotations and reduces method
+  checks to a concise note. The full report groups fragments by color category
+  in compact tables with the score drivers visible.
+- Reports use **Page score** for a one-page review and US English wording and
+  number formatting throughout the English edition.
+
+### Independent syllable evidence
+
+- The report now shows the dictionary-free syllable-rule diagnostic, not the
+  circular dictionary-backed production check. It distinguishes fallback-rule
+  evidence from normal calculations that use versioned dictionaries.
+
+### Repository and onboarding
+
+- Replaced the generic start-screen cards with three concrete steps: choose a
+  source, analyze the text, then review and share the result.
+- The connected local edition now says that the complete-domain engine is
+  already running on this computer.
+- Added `CITATION.cff`, an explicit unsigned-Windows/SmartScreen explanation,
+  and a `docs/` folder for deployment, transparency, runtime, repository, and
+  technical-method documentation.
+- Moved the transparency statement after **Start here** so new users first see
+  how to use the tool.
+
 ## 1.1.11 — 16 December 2026
 
 ### Shared sentence-boundary convention

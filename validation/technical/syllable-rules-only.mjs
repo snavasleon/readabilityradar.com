@@ -70,4 +70,18 @@ const csv = [headers, ...summaries.map(summary => headers.map(header => summary[
   .join('\r\n');
 await fs.writeFile(new URL('syllable-rules-only-summary.csv', import.meta.url), `\uFEFF${csv}\r\n`);
 
+// The interface uses this diagnostic instead of the dictionary-backed
+// production check. Keeping both files makes the distinction inspectable:
+// production measures the released calculation, while this file tests only
+// the fallback rules against external references.
+const browserSnapshot = Object.fromEntries(summaries.map(summary => [summary.language, {
+  ...summary,
+  core_sha256: sha256(coreSource),
+  generated_at: new Date().toISOString(),
+}]));
+await fs.writeFile(
+  new URL('public/syllable-rules-only-validation.json', root),
+  `${JSON.stringify(browserSnapshot, null, 2)}\n`,
+);
+
 console.log(`PASS: rules-only syllable diagnostics: Spanish ${summaries[0].exact_count}/${summaries[0].compared_word_types}; English ${summaries[1].exact_count}/${summaries[1].compared_word_types}, ${(summaries[1].frequency_weighted_agreement * 100).toFixed(1)}% frequency-weighted agreement.`);

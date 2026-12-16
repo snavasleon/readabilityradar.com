@@ -6,7 +6,7 @@ validate every stage of webpage extraction or reader comprehension.
 
 ## Start with the current evidence
 
-- [`../Web_Readability_Radar_technical_documentation.pdf`](../Web_Readability_Radar_technical_documentation.pdf)
+- [`../docs/Web_Readability_Radar_technical_documentation.pdf`](../docs/Web_Readability_Radar_technical_documentation.pdf)
   explains the method, architecture, limits, and current comparison results.
 - [`spanish/technical/index-comparison/`](spanish/technical/index-comparison/)
   contains 100 paired Radar and recorded INFLESZ values, including the readable

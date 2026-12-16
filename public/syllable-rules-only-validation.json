@@ -1,0 +1,36 @@
+{
+  "es": {
+    "language": "es",
+    "calculation_mode": "rules_only_no_dictionaries",
+    "total_word_types": 5000,
+    "compared_word_types": 4962,
+    "excluded_word_types": 38,
+    "exact_count": 4961,
+    "exact_type_agreement": 0.9997984683595325,
+    "mismatch_count": 1,
+    "one_syllable_discrepancies": 1,
+    "multiple_syllable_discrepancies": 0,
+    "frequency_weighted_agreement": 0.9999443141316599,
+    "rules_only_processing_sha256": "e17223017efd0c09b6267676b06d1a0bcf4a9682ab76d9e4a5831cf07c21a19f",
+    "reference_source": "pylabeador 0.9.0 reference syllable counts",
+    "core_sha256": "7847cd6fb59107a0d94d373aee0bab8571f9bb23e2018a0f7e3890df3c81e780",
+    "generated_at": "2026-12-16T16:09:08.661Z"
+  },
+  "en": {
+    "language": "en",
+    "calculation_mode": "rules_only_no_dictionaries",
+    "total_word_types": 5000,
+    "compared_word_types": 4979,
+    "excluded_word_types": 21,
+    "exact_count": 4325,
+    "exact_type_agreement": 0.8686483229564169,
+    "mismatch_count": 654,
+    "one_syllable_discrepancies": 630,
+    "multiple_syllable_discrepancies": 24,
+    "frequency_weighted_agreement": 0.9475851867894662,
+    "rules_only_processing_sha256": "e17223017efd0c09b6267676b06d1a0bcf4a9682ab76d9e4a5831cf07c21a19f",
+    "reference_source": "CMU Pronouncing Dictionary, first listed pronunciation",
+    "core_sha256": "7847cd6fb59107a0d94d373aee0bab8571f9bb23e2018a0f7e3890df3c81e780",
+    "generated_at": "2026-12-16T16:09:08.662Z"
+  }
+}

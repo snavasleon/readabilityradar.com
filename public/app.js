@@ -1,5 +1,5 @@
-import { analyzeOnline } from './online-analyzer.js?v=release-1.1.11';
-import { processingFingerprintMaterial } from './core/readability-core.browser.js?v=release-1.1.11';
+import { analyzeOnline } from './online-analyzer.js?v=release-1.1.12';
+import { processingFingerprintMaterial } from './core/readability-core.browser.js?v=release-1.1.12';
 
 const STRINGS = {
   es: {
@@ -56,8 +56,8 @@ const STRINGS = {
     tabSampling: 'Selección',
     tabCriteria: 'Metodología',
     readyBadge: 'Lista para usar',
-    emptyTitle: 'Una nueva revisión',
-    emptyText: 'Puedes revisar un dominio, una página web concreta o un archivo HTML guardado en tu equipo.',
+    emptyTitle: 'Empieza una revisión',
+    emptyText: 'Sigue tres pasos sencillos para revisar una página, un archivo HTML o un dominio completo en este equipo.',
     reportView: 'Vista de informe',
     candidates: 'Candidatas',
     selected: 'Seleccionadas',
@@ -66,12 +66,12 @@ const STRINGS = {
     totalFragments: 'Total fragmentos',
     selectedFragments: 'Fragmentos seleccionados',
     selectedForReview: 'Muestra para revisar',
-    featureLevels: 'Tres fuentes',
-    featureLevelsText: 'Dominio, página o HTML local.',
-    featureTrace: 'Trazabilidad',
-    featureTraceText: 'Origen y motivo de selección por URL.',
-    featureExport: 'Exportación',
-    featureExportText: 'CSV de páginas, selección y fragmentos.',
+    featureLevels: '1. Elige la fuente',
+    featureLevelsText: 'Indica una página web, un archivo HTML o un dominio completo.',
+    featureTrace: '2. Analiza el texto',
+    featureTraceText: 'Radar calcula la puntuación y señala los fragmentos que conviene revisar.',
+    featureExport: '3. Revisa y comparte',
+    featureExportText: 'Consulta el resultado y descarga un informe breve, completo o Excel.',
     avgReadability: 'Puntuación promedio',
     detected: 'Detectadas',
     inSample: 'Seleccionadas',
@@ -200,8 +200,8 @@ const STRINGS = {
     tabSampling: 'Selection',
     tabCriteria: 'Methodology',
     readyBadge: 'Ready to use',
-    emptyTitle: 'A new review',
-    emptyText: 'Review a domain, one web page, or an HTML file saved on your computer.',
+    emptyTitle: 'Start a review',
+    emptyText: 'Follow three simple steps to review a web page, an HTML file, or a complete domain on this computer.',
     reportView: 'Report view',
     candidates: 'Candidates',
     selected: 'Selected',
@@ -210,12 +210,12 @@ const STRINGS = {
     totalFragments: 'Total fragments',
     selectedFragments: 'Selected fragments',
     selectedForReview: 'Sample for review',
-    featureLevels: 'Three sources',
-    featureLevelsText: 'Domain, web page, or local HTML.',
-    featureTrace: 'Traceability',
-    featureTraceText: 'Source and selection reason by URL.',
-    featureExport: 'Export',
-    featureExportText: 'CSV for pages, selection, and fragments.',
+    featureLevels: '1. Choose a source',
+    featureLevelsText: 'Enter one web page, an HTML file, or a complete domain.',
+    featureTrace: '2. Analyze the text',
+    featureTraceText: 'Radar calculates the score and highlights the fragments to review.',
+    featureExport: '3. Review and share',
+    featureExportText: 'Read the result and download a brief report, full report, or Excel workbook.',
     avgReadability: 'Mean page score',
     detected: 'Detected',
     inSample: 'Selected',
@@ -388,6 +388,20 @@ async function currentProcessingFingerprint(requestedLanguage) {
     })().catch(() => null));
   }
   return processingFingerprintLoaders.get(languageKey);
+}
+
+async function currentRulesOnlyFingerprint() {
+  if (!window.crypto?.subtle) return null;
+  try {
+    const response = await fetch(new URL('./core/readability-core.browser.js', import.meta.url), { cache: 'no-store' });
+    if (!response.ok) return null;
+    const coreSource = await response.text();
+    const material = new TextEncoder().encode(processingFingerprintMaterial(coreSource, {}));
+    const digest = await window.crypto.subtle.digest('SHA-256', material);
+    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return null;
+  }
 }
 const LOCAL_ENGINE_CANDIDATES = ['http://127.0.0.1:8787', 'http://127.0.0.1:55481'];
 const RELEASES_PAGE = 'https://github.com/snavasleon/readabilityradar.com/releases/latest';
@@ -609,8 +623,8 @@ function syncScope() {
     ? (localPageEdition ? dictionary.pageHintLocal : dictionary.pageHint)
     : dictionary.domainHint;
   // Preparing candidates is meaningful only when a local complete-domain run
-  // will analyse several URLs afterwards. For one URL or a local HTML file it
-  // produced a legitimate but misleading "0 analysed" report.
+  // will analyze several URLs afterwards. For one URL or a local HTML file it
+  // produced a legitimate but misleading "0 analyzed" report.
   estimateButton.classList.toggle('hidden', inputSource === 'html' || scope === 'page');
   estimateButton.querySelector('span:last-child').textContent = inputSource === 'html' ? dictionary.prepareHtml : scope === 'page' ? dictionary.preparePage : dictionary.estimate;
   syncScopeLimitField();
@@ -619,10 +633,13 @@ function syncScope() {
 
 function renderModeChoices() {
   const es = language === 'es';
+  const connectedLocalEngine = executionMode === 'local' && Boolean(localEngineBase);
   const copy = {
-    page: es ? ['Una página web', 'Analiza una URL concreta.'] : ['One web page', 'Analyse one exact URL.'],
-    html: es ? ['Archivo HTML', 'Analiza un archivo de tu equipo.'] : ['HTML file', 'Analyse a file from your computer.'],
-    domain: es ? ['Dominio completo', 'Requiere la aplicación local.'] : ['Complete domain', 'Requires the local application.'],
+    page: es ? ['Una página web', 'Analiza una URL concreta.'] : ['One web page', 'Analyze one exact URL.'],
+    html: es ? ['Archivo HTML', 'Analiza un archivo de tu equipo.'] : ['HTML file', 'Analyze a file from your computer.'],
+    domain: es
+      ? ['Dominio completo', connectedLocalEngine ? 'Se ejecuta con el motor conectado en este equipo.' : 'Requiere la aplicación local.']
+      : ['Complete domain', connectedLocalEngine ? 'Runs through the connected local engine on this computer.' : 'Requires the local application.'],
   };
   scopeButtons.forEach((button) => {
     const [title, description] = copy[button.dataset.mode];
@@ -644,6 +661,23 @@ function resetResults() {
           <h2>${escapeHtml(dictionary.emptyTitle)}</h2>
           <p>${escapeHtml(dictionary.emptyText)}</p>
         </div>
+      </section>
+      <section class="feature-grid start-steps" aria-label="${escapeHtml(language === 'es' ? 'Cómo funciona' : 'How it works')}">
+        <article class="feature-card teal">
+          <span aria-hidden="true">1</span>
+          <h3>${escapeHtml(dictionary.featureLevels)}</h3>
+          <p>${escapeHtml(dictionary.featureLevelsText)}</p>
+        </article>
+        <article class="feature-card blue">
+          <span aria-hidden="true">2</span>
+          <h3>${escapeHtml(dictionary.featureTrace)}</h3>
+          <p>${escapeHtml(dictionary.featureTraceText)}</p>
+        </article>
+        <article class="feature-card amber">
+          <span aria-hidden="true">3</span>
+          <h3>${escapeHtml(dictionary.featureExport)}</h3>
+          <p>${escapeHtml(dictionary.featureExportText)}</p>
+        </article>
       </section>
     </div>
   `;
@@ -679,11 +713,11 @@ function showPrivacyDialog() {
   document.querySelector('#privacyTitle').textContent = isSpanish ? 'Antes de comenzar' : 'Before you begin';
   document.querySelector('#privacyBody').innerHTML = isSpanish
     ? '<p>Esta herramienta analiza la dificultad lingüística de páginas web y archivos HTML para localizar contenido que conviene revisar. Antes de elegir el idioma del análisis, te informamos de cómo se tratan los datos.</p><h3>Privacidad y protección de datos</h3><p>Web Readability Radar procesa las URLs, el HTML local y los resultados únicamente para realizar el análisis solicitado.</p><ul><li>No crea cuentas ni perfiles, no utiliza publicidad ni cookies de seguimiento y no guarda resultados en una base de datos.</li><li>Los datos se mantienen temporalmente en memoria durante la ejecución y se eliminan al entregar el resultado. Las páginas solicitadas se consultan directamente desde este equipo.</li><li>No introduzcas información personal, confidencial o de terceros sin una base legítima para tratarla.</li></ul><p>Este aviso informa del tratamiento mínimo necesario conforme a los principios de transparencia y minimización. No sustituye la política de privacidad de la organización que use la herramienta.</p>'
-    : '<p>This tool analyzes the linguistic difficulty of web pages and HTML files to identify content that may need review. Before you choose the analysis language, it explains how data is handled.</p><h3>Privacy and data protection</h3><p>Web Readability Radar processes URLs, local HTML, and results only to perform the analysis you request.</p><ul><li>It does not create accounts or profiles, use advertising or tracking cookies, or save results in a database.</li><li>Data is held temporarily in memory while the analysis runs and is removed after the result is delivered. Requested pages are fetched directly from this computer.</li><li>Do not submit personal, confidential, or third-party information unless you have a lawful basis to process it.</li></ul><p>This notice describes the minimum processing needed under transparency and data-minimisation principles. It does not replace the privacy policy of the organisation using this tool.</p>';
+      : '<p>This tool analyzes the linguistic difficulty of web pages and HTML files to identify content that may need review. Before you choose the analysis language, it explains how data is handled.</p><h3>Privacy and data protection</h3><p>Web Readability Radar processes URLs, local HTML, and results only to perform the analysis you request.</p><ul><li>It does not create accounts or profiles, use advertising or tracking cookies, or save results in a database.</li><li>Data is held temporarily in memory while the analysis runs and is removed after the result is delivered. Requested pages are fetched directly from this computer.</li><li>Do not submit personal, confidential, or third-party information unless you have a lawful basis to process it.</li></ul><p>This notice describes the minimum processing needed under transparency and data-minimization principles. It does not replace the privacy policy of the organization using this tool.</p>';
   if (cloudflareFreeEdition) {
     document.querySelector('#privacyBody').innerHTML = isSpanish
       ? '<p>Esta herramienta analiza la dificultad lingüística de páginas web y archivos HTML para localizar contenido que conviene revisar.</p><h3>Privacidad y protección de datos</h3><p>Los cálculos, gráficos, informes y PDF se realizan en tu navegador. Para obtener una página web, se envía su URL al proxy de Cloudflare, que descarga temporalmente el HTML y lo devuelve a este navegador. No se guarda una base de datos de URLs, textos ni resultados.</p><ul><li>No crea cuentas ni perfiles, ni utiliza publicidad o cookies de seguimiento.</li><li>El archivo HTML que subas se procesa en este navegador y no se envía al servidor.</li><li>No introduzcas información personal, confidencial o de terceros sin una base legítima para tratarla.</li></ul><p>Este aviso informa del tratamiento mínimo necesario conforme a los principios de transparencia y minimización.</p>'
-      : '<p>This tool analyzes the linguistic difficulty of web pages and HTML files to identify content that may need review.</p><h3>Privacy and data protection</h3><p>Calculations, charts, reports and PDFs run in your browser. To retrieve a web page, its URL is sent to a Cloudflare proxy, which temporarily downloads the HTML and returns it to this browser. No database of URLs, texts or results is stored.</p><ul><li>It does not create accounts or profiles, or use advertising or tracking cookies.</li><li>An uploaded HTML file is processed in this browser and is not sent to the server.</li><li>Do not submit personal, confidential, or third-party information unless you have a lawful basis to process it.</li></ul><p>This notice describes the minimum processing needed under transparency and data-minimisation principles.</p>';
+      : '<p>This tool analyzes the linguistic difficulty of web pages and HTML files to identify content that may need review.</p><h3>Privacy and data protection</h3><p>Calculations, charts, reports and PDFs run in your browser. To retrieve a web page, its URL is sent to a Cloudflare proxy, which temporarily downloads the HTML and returns it to this browser. No database of URLs, texts or results is stored.</p><ul><li>It does not create accounts or profiles, or use advertising or tracking cookies.</li><li>An uploaded HTML file is processed in this browser and is not sent to the server.</li><li>Do not submit personal, confidential, or third-party information unless you have a lawful basis to process it.</li></ul><p>This notice describes the minimum processing needed under transparency and data-minimization principles.</p>';
   }
   privacyAccept.textContent = isSpanish ? 'Entendido, continuar' : 'I understand, continue';
   privacyDialog.hidden = false;
@@ -759,7 +793,7 @@ function showExecutionModeDialog() {
   const download = localEngineDownload();
   const isSpanish = language === 'es';
   document.querySelector('#executionModeEyebrow').textContent = isSpanish ? 'ANÁLISIS COMPLETO' : 'COMPLETE ANALYSIS';
-  document.querySelector('#executionModeTitle').textContent = isSpanish ? 'Analiza un dominio completo' : 'Analyse a complete domain';
+  document.querySelector('#executionModeTitle').textContent = isSpanish ? 'Analiza un dominio completo' : 'Analyze a complete domain';
   document.querySelector('#executionModeText').textContent = isSpanish
     ? 'Para recorrer sitemaps y enlaces internos, el análisis se ejecuta en tu ordenador. La aplicación abre la edición completa directamente en una pestaña del navegador.'
     : 'To scan sitemaps and internal links, the analysis runs on your computer. The application opens the complete edition directly in a browser tab.';
@@ -976,10 +1010,12 @@ async function runAnalysis(estimateOnly) {
         return null;
       }
     };
-    const [indexValidation, syllableValidation, processingFingerprint] = await Promise.all([
+    const [indexValidation, syllableValidation, rulesOnlySyllableValidation, processingFingerprint, rulesOnlyFingerprint] = await Promise.all([
       loadValidationJson('index-validation.json'),
       loadValidationJson('syllable-validation.json'),
+      loadValidationJson('syllable-rules-only-validation.json'),
       currentProcessingFingerprint(payload.language),
+      currentRulesOnlyFingerprint(),
     ]);
     if (indexValidation) {
       const snapshot = payload.language === 'en' ? indexValidation : indexValidation.spanish;
@@ -999,6 +1035,16 @@ async function runAnalysis(estimateOnly) {
         // Only the local server can verify the complete server-source hash.
         // Web reports use the shared calculation fingerprint instead.
         matchesCurrentServer: localSyllableEvidence?.matchesCurrentServer ?? null,
+      };
+    }
+    const rulesOnlySnapshot = rulesOnlySyllableValidation?.[payload.language];
+    if (rulesOnlySnapshot) {
+      lastResult.rulesOnlySyllableValidation = {
+        data: rulesOnlySnapshot,
+        matchesCurrentProcessing: Boolean(
+          rulesOnlyFingerprint
+          && rulesOnlySnapshot.rules_only_processing_sha256 === rulesOnlyFingerprint,
+        ),
       };
     }
     activeTab = 'panel';
@@ -1192,6 +1238,13 @@ function renderPanel(dictionary) {
   const counts = trafficCounts(result);
   const isEstimate = Boolean(result.estimateOnly);
   const coverage = result.criteria?.coverage;
+  const analyzedPages = (result.pages ?? []).filter((page) => page.status === 'analyzed');
+  const onlyAnalyzedPage = result.summary.analyzed === 1 && analyzedPages.length === 1 ? analyzedPages[0] : null;
+  const onlyPageSeverity = onlyAnalyzedPage ? severityForReading(onlyAnalyzedPage.score, onlyAnalyzedPage.level, dictionary) : null;
+  const scoreLocale = language === 'es' ? 'es-ES' : 'en-US';
+  const onlyPageScore = onlyAnalyzedPage
+    ? Number(onlyAnalyzedPage.score).toLocaleString(scoreLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    : null;
   const languageExclusions = result.summary.languageExcludedPages ?? 0;
   const trafficHelp = result.language === 'es'
     ? (language === 'es' ? 'Cuenta todos los fragmentos detectados. Las cinco categorías conservan las bandas de dificultad de INFLESZ. La categoría se obtiene del índice antes de redondear.' : 'Counts every detected fragment. The five colors retain the INFLESZ difficulty bands. The category is assigned before rounding the score.')
@@ -1226,9 +1279,10 @@ function renderPanel(dictionary) {
         <strong>${escapeHtml(difficultFragmentRate(counts))}</strong>
         <p>${escapeHtml(language === 'es'
           ? `${difficultFragmentCount(counts)} de ${totalTrafficFragments(counts)} fragmentos se clasifican como muy difíciles o algo difíciles.`
-          : `${difficultFragmentCount(counts)} of ${totalTrafficFragments(counts)} fragments are classified as very or somewhat difficult.`)}</p>
+          : `${difficultFragmentCount(counts)} of ${totalTrafficFragments(counts)} fragments fall in the Difficult, Very difficult, or Fairly difficult Flesch bands.`)}</p>
       </div>
       <dl class="overview-facts" aria-label="${escapeHtml(language === 'es' ? 'Resumen del análisis' : 'Analysis summary')}">
+        ${onlyAnalyzedPage ? overviewFact(language === 'es' ? 'Puntuación de la página' : 'Page score', `${onlyPageScore} · ${onlyPageSeverity.action}`, result.language === 'es' ? 'Índice de la única página analizada' : 'Score for the one analyzed page') : ''}
         ${overviewFact(dictionary.analyzed, result.summary.analyzed, analyzedDetail)}
         ${overviewFact(dictionary.fragments, result.summary.fragments ?? result.fragments.length, fragmentDetail)}
       </dl>
@@ -1452,12 +1506,12 @@ function processingDescription(analysisLocale, interfaceLocale = language) {
   const spanishAnalysis = analysisLocale === 'es';
   if (interfaceLocale === 'es') {
     return spanishAnalysis
-      ? 'Fragmentos: cada resultado procede de un párrafo HTML completo y nunca se corta por longitud. Las copias textuales idénticas dentro de una misma URL se excluyen para no duplicar resultados. Frases: segmentos no vacíos separados por punto, punto y coma, dos puntos, interrogación, admiración o raya. Los signos consecutivos y los espacios finales no añaden frases. Los puntos y comas dentro de números, URLs o dominios no separan frases. El punto de una abreviatura también separa. Números y símbolos cuentan como una palabra de una sílaba. Las abreviaturas reconocidas cuentan una sílaba; los compuestos con guion son una palabra. Las vocales, hiatos y diptongos siguen las convenciones ortográficas de la RAE y ASALE (2010); las palabras frecuentes usan la referencia de pylabeador (de Vera, 2026).'
-      : 'Fragmentos: cada resultado procede de un párrafo HTML completo y nunca se acorta para mostrarlo. Las copias textuales idénticas dentro de una misma URL se excluyen para no duplicar resultados. Las frases inglesas usan los mismos separadores principales que en español: punto, punto y coma, dos puntos, interrogación, admiración y raya. En inglés, el punto y coma y los dos puntos solo cierran si van seguidos de espacio, signo de cierre o final de texto; así se conservan horas, proporciones y URL. Se mantienen las abreviaturas por contexto, las comillas y paréntesis de cierre y el tramo final sin signo. Se emplean el algoritmo inglés de palabras y sílabas y la fórmula Flesch Reading Ease.';
+      ? 'Fragmentos: cada resultado procede de un párrafo HTML completo y nunca se recorta para calcular la puntuación. Las fichas y el informe completo muestran el texto íntegro; el informe breve puede mostrar una cita acortada para facilitar la lectura. Las copias textuales idénticas dentro de una misma URL se excluyen para no duplicar resultados. Frases: segmentos no vacíos separados por punto, punto y coma, dos puntos, interrogación, admiración o raya. Los signos consecutivos y los espacios finales no añaden frases. Los puntos y comas dentro de números, URLs o dominios no separan frases. El punto de una abreviatura también separa. Números y símbolos cuentan como una palabra de una sílaba. Las abreviaturas reconocidas cuentan una sílaba; los compuestos con guion son una palabra. Las vocales, hiatos y diptongos siguen las convenciones ortográficas de la RAE y ASALE (2010); las palabras frecuentes usan la referencia de pylabeador (de Vera, 2026).'
+      : 'Fragmentos: cada resultado procede de un párrafo HTML completo y nunca se recorta para calcular la puntuación. Las fichas y el informe completo muestran el texto íntegro; el informe breve puede mostrar una cita acortada para facilitar la lectura. Las copias textuales idénticas dentro de una misma URL se excluyen para no duplicar resultados. Las frases inglesas usan los mismos separadores principales que en español: punto, punto y coma, dos puntos, interrogación, admiración y raya. En inglés, el punto y coma y los dos puntos solo cierran si van seguidos de espacio, signo de cierre o final de texto; así se conservan horas, proporciones y URL. Se mantienen las abreviaturas por contexto, las comillas y paréntesis de cierre y el tramo final sin signo. Se emplean el algoritmo inglés de palabras y sílabas y la fórmula Flesch Reading Ease.';
   }
   return spanishAnalysis
-    ? 'Fragments: each result comes from one complete HTML paragraph and is never shortened for display. Identical copies within the same URL are excluded to prevent duplicate results. Spanish sentences are non-empty segments separated by a period, semicolon, colon, question mark, exclamation mark or dash. Consecutive punctuation and trailing spaces do not add sentences. Periods and commas within numbers, URLs or domains do not split sentences. Numbers and symbols count as one one-syllable word. Recognized abbreviations count as one syllable, and hyphenated compounds count as one word. Vowels, hiatuses and diphthongs follow RAE and ASALE spelling conventions (2010); frequent words use the pylabeador reference (de Vera, 2026).'
-    : 'Fragments: each result comes from one complete HTML paragraph and is never shortened for display. Identical copies within the same URL are excluded to prevent duplicate results. English uses the same main separators as Spanish: period, semicolon, colon, question mark, exclamation mark and em dash. In English, a semicolon or colon closes only before whitespace, a closing mark or the end of text, preserving times, ratios and URLs. Contextual abbreviations, closing marks and a final unpunctuated segment are retained. The English word and syllable algorithms are unchanged.';
+    ? 'Fragments: each result comes from one complete HTML paragraph and is never shortened for scoring. Cards and the full report show the complete text; the brief report may show a shorter quotation for readability. Identical copies within the same URL are excluded to prevent duplicate results. Spanish sentences are non-empty segments separated by a period, semicolon, colon, question mark, exclamation mark or dash. Consecutive punctuation and trailing spaces do not add sentences. Periods and commas within numbers, URLs or domains do not split sentences. Numbers and symbols count as one one-syllable word. Recognized abbreviations count as one syllable, and hyphenated compounds count as one word. Vowels, hiatuses and diphthongs follow RAE and ASALE spelling conventions (2010); frequent words use the pylabeador reference (de Vera, 2026).'
+    : 'Fragments: each result comes from one complete HTML paragraph and is never shortened for scoring. Cards and the full report show the complete text; the brief report may show a shorter quotation for readability. Identical copies within the same URL are excluded to prevent duplicate results. English uses the same main separators as Spanish: period, semicolon, colon, question mark, exclamation mark and em dash. In English, a semicolon or colon closes only before whitespace, a closing mark or the end of text, preserving times, ratios and URLs. Contextual abbreviations, closing marks and a final unpunctuated segment are retained. The English word and syllable algorithms are unchanged.';
 }
 
 function processingCriteriaSections(analysisLocale, interfaceLocale = language) {
@@ -1466,22 +1520,22 @@ function processingCriteriaSections(analysisLocale, interfaceLocale = language) 
   if (!spanishAnalysis) {
     return spanishInterface
       ? [
-        { title: 'Fragmentos', items: ['Cada resultado procede de un párrafo HTML completo; no se recorta.', 'Las copias textuales idénticas de una misma URL se excluyen para evitar duplicados.'] },
+        { title: 'Fragmentos', items: ['Cada resultado procede de un párrafo HTML completo; nunca se recorta para calcular la puntuación.', 'Las fichas y el informe completo muestran el texto íntegro; el informe breve puede usar una cita acortada.', 'Las copias textuales idénticas de una misma URL se excluyen para evitar duplicados.'] },
         { title: 'Cálculo', items: ['Las frases usan los mismos separadores principales que en español: punto, punto y coma, dos puntos, interrogación, admiración y raya.', 'En inglés, el punto y coma y los dos puntos solo cierran antes de un espacio, signo de cierre o final de texto; así se conservan horas, proporciones y URL.', 'Se aplican el algoritmo inglés de palabras y sílabas y la fórmula Flesch Reading Ease.'] },
       ]
       : [
-        { title: 'Fragments', items: ['Each result comes from one complete HTML paragraph and is never shortened.', 'Identical text within the same URL is excluded to avoid duplicates.'] },
+        { title: 'Fragments', items: ['Each result comes from one complete HTML paragraph and is never shortened for scoring.', 'Cards and the full report show the complete text; the brief report may use a shorter quotation.', 'Identical text within the same URL is excluded to avoid duplicates.'] },
         { title: 'Calculation', items: ['Sentences use the same main separators as Spanish: period, semicolon, colon, question mark, exclamation mark and em dash.', 'In English, semicolons and colons close only before whitespace, a closing mark or the end of text; this preserves times, ratios and URLs.', 'The English word and syllable algorithms and Flesch Reading Ease are applied.'] },
       ];
   }
   return spanishInterface
     ? [
-      { title: 'Fragmentos', items: ['Cada resultado procede de un párrafo HTML completo y nunca se corta por longitud.', 'Las copias textuales idénticas dentro de una misma URL se excluyen para no duplicar resultados.'] },
+      { title: 'Fragmentos', items: ['Cada resultado procede de un párrafo HTML completo y nunca se recorta para calcular la puntuación.', 'Las fichas y el informe completo muestran el texto íntegro; el informe breve puede usar una cita acortada.', 'Las copias textuales idénticas dentro de una misma URL se excluyen para no duplicar resultados.'] },
       { title: 'Frases y palabras', items: ['Las frases son segmentos separados por punto, punto y coma, dos puntos, interrogación, admiración o raya.', 'Los signos consecutivos y los espacios finales no añaden frases. Los puntos y comas dentro de números, URL o dominios no separan frases.', 'Números y símbolos cuentan como una palabra de una sílaba. Las abreviaturas reconocidas cuentan una sílaba y los compuestos con guion son una palabra.'] },
       { title: 'Sílabas', items: ['Las vocales, hiatos y diptongos siguen las convenciones ortográficas de la RAE y ASALE (2010).', 'Las palabras frecuentes usan la referencia de pylabeador (de Vera, 2026).'] },
     ]
     : [
-      { title: 'Fragments', items: ['Each result comes from one complete HTML paragraph and is never shortened.', 'Identical text within the same URL is excluded to avoid duplicates.'] },
+      { title: 'Fragments', items: ['Each result comes from one complete HTML paragraph and is never shortened for scoring.', 'Cards and the full report show the complete text; the brief report may use a shorter quotation.', 'Identical text within the same URL is excluded to avoid duplicates.'] },
       { title: 'Sentences and words', items: ['Sentences are non-empty segments separated by a period, semicolon, colon, question mark, exclamation mark or dash.', 'Consecutive punctuation and trailing spaces do not add sentences. Periods and commas within numbers, URLs or domains do not split sentences.', 'Numbers and symbols count as one one-syllable word. Recognized abbreviations count as one syllable, and hyphenated compounds count as one word.'] },
       { title: 'Syllables', items: ['Vowels, hiatuses and diphthongs follow RAE and ASALE spelling conventions (2010).', 'Frequent words use the pylabeador reference (de Vera, 2026).'] },
     ];
@@ -1649,6 +1703,7 @@ function pageCard(page, dictionary) {
       <div class="url">${externalLink(page.url, page.url)}</div>
       <p class="reason">${escapeHtml(page.selectionReason || '')}</p>
       ${page.status === 'analyzed' ? trafficBadge(page.score, page.level, dictionary) : ''}
+      ${page.status === 'analyzed' ? negativeScoreNote(page.score) : ''}
       <div class="meta-grid">
         ${datum('ID', page.pageId || '-')}
         ${datum(dictionary.source, page.source)}
@@ -1667,22 +1722,52 @@ function pageCard(page, dictionary) {
   `;
 }
 
+function negativeScoreNote(score) {
+  if (!Number.isFinite(Number(score)) || Number(score) >= 0) return '';
+  return `<p class="score-note">${escapeHtml(language === 'es'
+    ? 'Una puntuación negativa es un resultado posible de la fórmula: indica una dificultad lingüística estimada muy alta, no un error de cálculo.'
+    : 'A negative score is a possible formula result: it indicates very high estimated linguistic difficulty, not a calculation error.')}</p>`;
+}
+
+function fragmentDriverSummary(fragment) {
+  const words = Number(fragment.words);
+  const sentences = Number(fragment.sentences);
+  const syllables = Number(fragment.syllables);
+  if (!(words > 0) || !(sentences > 0) || !(syllables > 0)) return '';
+  const resultLanguage = lastResult?.language ?? analysisLanguage;
+  const wordsPerSentence = words / sentences;
+  const syllablesPerWord = syllables / words;
+  const sentencePenalty = resultLanguage === 'en' ? 1.015 * wordsPerSentence : wordsPerSentence;
+  const syllablePenalty = resultLanguage === 'en' ? 84.6 * syllablesPerWord : 62.3 * syllablesPerWord;
+  const locale = language === 'es' ? 'es-ES' : 'en-US';
+  const number = value => value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const sentenceLeads = sentencePenalty >= syllablePenalty;
+  const message = language === 'es'
+    ? `${number(wordsPerSentence)} palabras por frase · ${number(syllablesPerWord)} sílabas por palabra. En este fragmento pesa más ${sentenceLeads ? 'la longitud de las frases' : 'la longitud de las palabras'} en la fórmula.`
+    : `${number(wordsPerSentence)} words per sentence · ${number(syllablesPerWord)} syllables per word. In this fragment, ${sentenceLeads ? 'sentence length' : 'word length'} has the larger formula contribution.`;
+  return `<p class="fragment-drivers"><strong>${escapeHtml(language === 'es' ? 'Por qué aparece aquí.' : 'Why this appears here.')}</strong> ${escapeHtml(message)}</p>`;
+}
+
 function fragmentCard(fragment, dictionary) {
   const labels = analysisLabels();
   return `
     <article class="fragment-card">
-      <h3>${externalLink(fragment.link || fragment.pageUrl, fragment.pageTitle || fragment.pageUrl)}</h3>
-      <div class="url">${externalLink(fragment.link || fragment.pageUrl, fragment.pageUrl)}</div>
       ${trafficBadge(fragment.score, fragment.level, dictionary)}
+      ${negativeScoreNote(fragment.score)}
+      <p class="fragment-text">${escapeHtml(fragment.text)}</p>
+      ${fragmentDriverSummary(fragment)}
       <dl class="fragment-facts">
-        ${fragmentFact('ID', fragment.fragmentId || '-')}
+        ${fragmentFact('ID', fragment.fragmentId || '-', 'fragment-id')}
         ${fragmentFact(language === 'es' ? 'Frases' : 'Sentences', fragment.sentences)}
         ${fragmentFact(dictionary.words, fragment.words)}
         ${fragmentFact(language === 'es' ? 'Sílabas' : 'Syllables', fragment.syllables)}
         ${fragmentFact(labels.score, fragment.score, `score-${severityForReading(fragment.score, fragment.level).code || 'unknown'}`)}
         ${fragmentFact(labels.level, severityForReading(fragment.score, fragment.level).action)}
       </dl>
-      <p class="fragment-text">${escapeHtml(fragment.text)}</p>
+      <div class="fragment-source">
+        <h3>${externalLink(fragment.link || fragment.pageUrl, fragment.pageTitle || fragment.pageUrl)}</h3>
+        <div class="url">${externalLink(fragment.link || fragment.pageUrl, fragment.pageUrl)}</div>
+      </div>
     </article>
   `;
 }
@@ -1895,11 +1980,11 @@ function reportCount(value, singular, plural, locale) {
 function reportSyllableValidationSection(result, table, { full, es }) {
   const t = (spanish, english) => es ? spanish : english;
   const unavailable = t('No disponible', 'Unavailable');
-  const locale = es ? 'es-ES' : 'en-GB';
-  const v = result.syllableValidation?.data;
-  const title = t('Comprobación del recuento de sílabas', 'Syllable-count check');
+  const locale = es ? 'es-ES' : 'en-US';
+  const v = result.rulesOnlySyllableValidation?.data;
+  const title = t('Comprobación de reglas de sílabas sin diccionario', 'Dictionary-free syllable-rule check');
   if (!v) {
-    return `<section class="method-check"><h3>${title}</h3><p>${t('No se pudo cargar la comprobación guardada del contador de sílabas. Este informe no usa esa comprobación como prueba de calidad; el análisis de la página sí se ha completado.', 'The stored syllable-count check could not be loaded. This report does not treat that check as evidence of quality; the page analysis itself still completed.')}</p></section>`;
+    return `<section class="method-check"><h3>${title}</h3><p>${t('No se pudo cargar la comprobación independiente de las reglas de sílabas. El análisis de la página sí se ha completado, pero este informe no muestra una cifra de validación sin diccionario.', 'The independent check of the syllable rules could not be loaded. The page analysis still completed, but this report does not show a dictionary-free validation figure.')}</p></section>`;
   }
   const wordsInTest = Number(v.total_word_types) || 0;
   const compared = Number(v.compared_word_types) || 0;
@@ -1907,32 +1992,33 @@ function reportSyllableValidationSection(result, table, { full, es }) {
   const exact = Number(v.exact_type_agreement);
   const weighted = Number(v.frequency_weighted_agreement);
   const exactCount = Math.round(exact * compared);
-  const exactText = Number.isFinite(exact) ? `${exactCount.toLocaleString(locale)} de ${compared.toLocaleString(locale)} (${reportNumber(exact * 100, locale, 1, unavailable)} %)` : unavailable;
+  const exactText = Number.isFinite(exact) ? `${exactCount.toLocaleString(locale)} ${t('de', 'of')} ${compared.toLocaleString(locale)} (${reportNumber(exact * 100, locale, 1, unavailable)} %)` : unavailable;
   const weightedText = Number.isFinite(weighted) ? `${reportNumber(weighted * 100, locale, 1, unavailable)} %` : unavailable;
   const reference = result.language === 'es'
     ? (es ? 'pylabeador 0.9.0, un programa que divide palabras españolas en sílabas' : 'pylabeador 0.9.0, software that divides Spanish words into syllables')
     : (es ? 'CMU Pronouncing Dictionary, un diccionario de pronunciaciones del inglés estadounidense' : 'the CMU Pronouncing Dictionary, a North American English pronunciation dictionary');
-  const summary = `<p><strong>${t('Qué se comprobó.', 'What was checked.')}</strong> ${t(`Se comparó el número de sílabas de ${wordsInTest.toLocaleString(locale)} palabras frecuentes con una referencia externa: ${reference}.`, `The syllable count for ${wordsInTest.toLocaleString(locale)} common words was compared with an external reference: ${reference}.`)}</p>
-    <p><strong>${t('Resultado.', 'Result.')}</strong> ${t(`${compared.toLocaleString(locale)} palabras tenían un recuento de referencia y ${excluded.toLocaleString(locale)} no pudieron contrastarse porque la referencia no ofrecía uno. Radar coincidió exactamente en ${exactText}.`, `${compared.toLocaleString(locale)} words had a reference count and ${excluded.toLocaleString(locale)} could not be compared because the reference did not provide one. Radar matched exactly for ${exactText}.`)}</p>
-    <p><strong>${t('Qué significa.', 'What this means.')}</strong> ${t('Esta comprobación indica si el programa cuenta sílabas de forma consistente con la referencia usada. No mide si una persona comprenderá el texto ni garantiza que todo el contenido de una web se haya podido extraer.', 'This check indicates whether the program counts syllables consistently with the reference used. It does not measure whether a person will understand the text or guarantee that all web content was extracted.')}</p>`;
+  const summary = `<p><strong>${t('Qué se comprobó.', 'What was checked.')}</strong> ${t(`Esta prueba desactiva los diccionarios de producción y compara solo las reglas de respaldo de ${wordsInTest.toLocaleString(locale)} palabras frecuentes con ${reference}. Así evita comprobar un diccionario contra la misma fuente con la que se construyó.`, `This diagnostic turns off the production dictionaries and compares only the fallback rules for ${wordsInTest.toLocaleString(locale)} common words with ${reference}. It therefore avoids testing a dictionary against the source from which it was built.`)}</p>
+    <p><strong>${t('Resultado.', 'Result.')}</strong> ${t(`${compared.toLocaleString(locale)} palabras tenían un recuento de referencia y ${excluded.toLocaleString(locale)} quedaron fuera porque la referencia no ofrecía uno. Las reglas coincidieron exactamente en ${exactText}; la coincidencia ponderada por frecuencia fue ${weightedText}.`, `${compared.toLocaleString(locale)} words had a reference count and ${excluded.toLocaleString(locale)} were left out because the reference did not provide one. The rules matched exactly for ${exactText}; frequency-weighted agreement was ${weightedText}.`)}</p>
+    <p><strong>${t('Qué significa.', 'What this means.')}</strong> ${t('Este resultado describe el rendimiento de las reglas cuando no existe una entrada de diccionario. La aplicación normal usa los diccionarios versionados; esta comprobación no mide comprensión ni garantiza la extracción completa de una web.', 'This result describes rule performance when no dictionary entry is available. The normal application uses versioned dictionaries; this check does not measure comprehension or guarantee complete web-page extraction.')}</p>`;
   if (!full) return `<section class="method-check"><h3>${title}</h3>${summary}</section>`;
   const rows = [
     [t('Palabras incluidas en la comprobación', 'Words in the check'), wordsInTest.toLocaleString(locale)],
     [t('Palabras comparadas con una referencia', 'Words compared with a reference'), compared.toLocaleString(locale)],
     [t('Palabras sin referencia disponible', 'Words without an available reference'), excluded.toLocaleString(locale)],
     [t('Coincidencia exacta por palabra', 'Exact agreement per word'), exactText],
+    [t('Palabras con un recuento distinto', 'Words with a different count'), Number(v.mismatch_count ?? 0).toLocaleString(locale)],
+    [t('Diferencias de una sílaba', 'One-syllable differences'), Number(v.one_syllable_discrepancies ?? 0).toLocaleString(locale)],
+    [t('Diferencias de dos o más sílabas', 'Differences of two or more syllables'), Number(v.multiple_syllable_discrepancies ?? 0).toLocaleString(locale)],
     [t('Coincidencia dando más peso a palabras frecuentes', 'Agreement giving more weight to frequent words'), weightedText],
-    [t('Diferencia media de sílabas por palabra (Radar menos referencia)', 'Mean syllable difference per word (Radar minus reference)'), reportNumber(v.mean_signed_error_weighted, locale, 4, unavailable)],
-    [t('Cambio estimado en el índice por esa diferencia', 'Estimated score change caused by that difference'), reportNumber(v.implied_score_bias, locale, 4, unavailable)],
   ];
   const generatedAt = v.generated_at ? new Date(v.generated_at).toLocaleString(locale, { timeZone: 'UTC' }) : unavailable;
-  return `<section class="method-check"><h3>${title}</h3>${summary}<h4>${t('Datos técnicos de la comprobación', 'Technical check data')}</h4>${table([t('Medida', 'Measure'), t('Resultado', 'Result')], rows)}<p>${t(`La coincidencia ponderada da más peso a las palabras frecuentes. Las ${excluded.toLocaleString(locale)} palabras sin referencia no se tratan como errores: simplemente quedan fuera de esta comparación. La diferencia con signo es Radar menos la referencia.`, `The weighted agreement gives more weight to frequent words. The ${excluded.toLocaleString(locale)} words without a reference are not treated as errors: they are simply left out of this comparison. The signed difference is Radar minus the reference.`)}</p><p class="url">${t('Fecha de la comprobación', 'Check date')}: ${escapeHtml(generatedAt)} (UTC). ${t('Huella del cálculo comprobado', 'Fingerprint of the checked calculation')}: ${escapeHtml(v.processing_sha256 || unavailable)}.</p>${result.syllableValidation?.matchesCurrentProcessing ? '' : `<p>${t('Atención: esta comprobación pertenece a otra versión del cálculo o de su diccionario silábico y debe repetirse antes de atribuirla a la versión actual.', 'Note: this check belongs to another calculation or syllable-dictionary version and must be repeated before it is attributed to the current version.')}</p>`}</section>`;
+  return `<section class="method-check"><h3>${title}</h3>${summary}<h4>${t('Datos técnicos de la comprobación', 'Technical check data')}</h4>${table([t('Medida', 'Measure'), t('Resultado', 'Result')], rows)}<p>${t(`La coincidencia ponderada da más peso a las palabras frecuentes. Las ${excluded.toLocaleString(locale)} palabras sin referencia no se tratan como errores: simplemente quedan fuera de esta comparación.`, `The weighted agreement gives more weight to frequent words. The ${excluded.toLocaleString(locale)} words without a reference are not treated as errors: they are simply left out of this comparison.`)}</p><p class="url">${t('Fecha de la comprobación', 'Check date')}: ${escapeHtml(generatedAt)} (UTC). ${t('Huella de las reglas sin diccionario', 'Dictionary-free rule fingerprint')}: ${escapeHtml(v.rules_only_processing_sha256 || unavailable)}.</p>${result.rulesOnlySyllableValidation?.matchesCurrentProcessing ? '' : `<p>${t('Atención: esta comprobación pertenece a otra versión de las reglas y debe repetirse antes de atribuirla a la versión actual.', 'Note: this check belongs to another rule version and must be repeated before it is attributed to the current version.')}</p>`}</section>`;
 }
 
 function reportIndexValidationSection(result, table, { full, es }) {
   const t = (spanish, english) => es ? spanish : english;
   const unavailable = t('No disponible', 'Unavailable');
-  const locale = es ? 'es-ES' : 'en-GB';
+  const locale = es ? 'es-ES' : 'en-US';
   if (result.language !== 'es') {
     const v = result.indexValidation;
     const total = v?.groups?.find(group => group.group === 'all');
@@ -1994,7 +2080,7 @@ function openScientificReport(result, kind) {
   const all = [...(result.fragments ?? [])].sort(compareFragmentDifficulty);
   const sourceLabel = value => String(value ?? '').replace(/^local-html:\/\//, t('Archivo HTML local: ', 'Local HTML file: '));
   const table = (headers, rows) => `<table><thead><tr>${headers.map(h=>`<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${e(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  const locale = es ? 'es-ES' : 'en-GB';
+  const locale = es ? 'es-ES' : 'en-US';
   const unavailable = t('No disponible', 'Unavailable');
   const pages = result.pages ?? [];
   const domains = result.domains ?? [];
@@ -2017,6 +2103,15 @@ function openScientificReport(result, kind) {
   const coverageIntro = coverage ? `<p>${t('La exploración del dominio combinó robots.txt, sitemaps y enlaces internos cuando estaban disponibles.', 'The domain crawl combined robots.txt, sitemaps, and internal links when available.')} ${coverageLimits.length ? t('Límites registrados para esta ejecución: ', 'Recorded limits for this run: ') + coverageLimits.join('; ') + '.' : t('No se registraron límites de exploración en el resultado.', 'No crawl limits were recorded in the result.')} ${coverage.includeRelatedSubdomains ? t('Se incluyeron subdominios del mismo dominio registrable.', 'Subdomains under the same registrable domain were included.') : t('No se incluyeron subdominios.', 'Subdomains were not included.')}</p>` : '';
   const hasAverage = Number.isFinite(Number(summary.averageScore));
   const averageLevel = hasAverage ? severityForReading(Number(summary.averageScore), summary.averageLevel).action : unavailable;
+  const scoredPages = pages.filter(page => page.status === 'analyzed');
+  const singlePageAnalysis = Number(summary.selected) === 1 && scoredPages.length === 1;
+  const reportScore = singlePageAnalysis ? scoredPages[0].score : summary.averageScore;
+  const reportScoreLevel = singlePageAnalysis
+    ? severityForReading(scoredPages[0].score, scoredPages[0].level).action
+    : averageLevel;
+  const reportScoreLabel = singlePageAnalysis
+    ? t('Puntuación de la página', 'Page score')
+    : t('Puntuación media de página', 'Mean page score');
   const isLocalFile = pages.some(page => String(page.url || '').startsWith('local-html://'));
   const scopeText = criteria.scope === 'domain'
     ? t('Se revisó un dominio mediante las direcciones que el análisis pudo descubrir y seleccionar. El resultado describe esas páginas, no garantiza que se haya revisado todo el dominio.', 'A domain was reviewed through the addresses that the analysis could discover and select. The result describes those pages and does not guarantee that the entire domain was reviewed.')
@@ -2024,28 +2119,64 @@ function openScientificReport(result, kind) {
       ? t('Se revisó solamente el archivo HTML cargado en este navegador. No se consultó ninguna otra página del dominio.', 'Only the HTML file loaded in this browser was reviewed. No other page from the domain was requested.')
       : t('Se revisó solamente la URL indicada. No se exploró ni se valoró el resto de ese dominio.', 'Only the stated URL was reviewed. The rest of that domain was not crawled or assessed.');
   const sourceList = domains.map(domain => sourceLabel(domain.startUrl || domain.domain)).filter(Boolean).join(', ') || unavailable;
-  const summaryList = `<ul class="report-list summary-list"><li><strong>${t('Contenido revisado', 'Content reviewed')}:</strong> ${e(sourceList)}</li><li><strong>${t('Páginas con puntuación', 'Pages with a score')}:</strong> ${reportCount(summary.analyzed ?? 0, t('página', 'page'), t('páginas', 'pages'), locale)} ${t('de', 'of')} ${valueOrDash(summary.selected)} ${t('seleccionadas', 'selected')}.</li><li><strong>${t('Fragmentos de texto evaluables', 'Eligible text fragments')}:</strong> ${reportCount(all.length, t('fragmento', 'fragment'), t('fragmentos', 'fragments'), locale)}.</li><li><strong>${t('Puntuación media de página', 'Mean page score')}:</strong> ${hasAverage ? `${number(summary.averageScore)} · ${e(averageLevel)}` : unavailable}.</li><li><strong>${t('Idioma analizado', 'Language analyzed')}:</strong> ${e(analysisLanguageName)}.</li></ul>`;
-  const scopeList = `<ul class="report-list"><li>${e(scopeText)}</li><li>${t('Cada fragmento corresponde a un párrafo HTML completo; no se recorta para calcularlo ni para mostrarlo. Las copias idénticas dentro de una misma URL se excluyen para evitar duplicados.', 'Each fragment is one complete HTML paragraph; it is not shortened for calculation or display. Identical copies within one URL are excluded to avoid duplicates.')}</li><li>${t('Una puntuación de legibilidad no es un porcentaje de comprensión. Sirve para priorizar revisiones de texto, no para certificar accesibilidad ni comprensión individual.', 'A readability score is not a percentage of comprehension. It helps prioritise text review; it does not certify accessibility or individual understanding.')}</li></ul>`;
+  const summaryList = `<ul class="report-list summary-list"><li><strong>${t('Contenido revisado', 'Content reviewed')}:</strong> ${e(sourceList)}</li><li><strong>${t('Páginas con puntuación', 'Pages with a score')}:</strong> ${reportCount(summary.analyzed ?? 0, t('página', 'page'), t('páginas', 'pages'), locale)} ${t('de', 'of')} ${valueOrDash(summary.selected)} ${t('seleccionadas', 'selected')}.</li><li><strong>${t('Fragmentos de texto evaluables', 'Eligible text fragments')}:</strong> ${reportCount(all.length, t('fragmento', 'fragment'), t('fragmentos', 'fragments'), locale)}.</li><li><strong>${reportScoreLabel}:</strong> ${Number.isFinite(Number(reportScore)) ? `${number(reportScore)} · ${e(reportScoreLevel)}` : unavailable}.</li><li><strong>${t('Idioma analizado', 'Language analyzed')}:</strong> ${e(analysisLanguageName)}.</li></ul>`;
+  const scopeList = `<ul class="report-list"><li>${e(scopeText)}</li><li>${t('Cada fragmento corresponde a un párrafo HTML completo y nunca se recorta para calcular la puntuación. El informe completo muestra el texto completo; el informe breve muestra una cita recortada solo para que la página sea legible. Las copias idénticas dentro de una misma URL se excluyen para evitar duplicados.', 'Each fragment is one complete HTML paragraph and is never shortened for scoring. The full report shows the complete text; the brief report shows a shortened quotation only to keep the page readable. Identical copies within one URL are excluded to avoid duplicates.')}</li><li>${t('Una puntuación de legibilidad no es un porcentaje de comprensión. Sirve para priorizar revisiones de texto, no para certificar accesibilidad ni comprensión individual.', 'A readability score is not a percentage of comprehension. It helps prioritize text review; it does not certify accessibility or individual understanding.')}</li></ul>`;
   const fragmentLine = fragment => `${number(fragment.score)} · ${e(severityForReading(fragment.score, fragment.level).action)} · ${reportCount(fragment.words, t('palabra', 'word'), t('palabras', 'words'), locale)} · ${reportCount(fragment.sentences, t('frase', 'sentence'), t('frases', 'sentences'), locale)}`;
   const excerpt = value => {
     const text = String(value || '').replace(/\s+/g, ' ').trim();
     return text.length > 360 ? `${text.slice(0, 357).trimEnd()}…` : text;
   };
   const briefFindings = all.length
-    ? all.slice(0, 5).map((fragment, index) => `<article class="finding"><h3>${t('Prioridad', 'Priority')} ${index + 1}</h3><p><strong>${fragmentLine(fragment)}</strong></p><p class="url">${e(sourceLabel(fragment.pageUrl))}</p><p>${e(excerpt(fragment.text))}</p></article>`).join('')
+    ? all.slice(0, 5).map((fragment, index) => `<article class="finding"><h3>${t('Prioridad', 'Priority')} ${index + 1}</h3><p><strong>${fragmentLine(fragment)}</strong></p><p class="url">${e(sourceLabel(fragment.pageUrl))}</p><p>${e(excerpt(fragment.text))}</p>${String(fragment.text || '').replace(/\s+/g, ' ').trim().length > 360 ? `<p class="report-note">${t('Cita recortada solo para la lectura del informe breve; el cálculo y el informe completo usan el párrafo íntegro.', 'Quotation shortened only for the brief report; scoring and the full report use the complete paragraph.')}</p>` : ''}</article>`).join('')
     : `<p>${t('No se encontraron párrafos que alcanzaran el mínimo de palabras configurado. Comprueba la URL, el contenido visible y los ajustes de extracción antes de interpretar un resultado sin fragmentos.', 'No paragraph reached the configured minimum word count. Check the URL, visible content, and extraction settings before interpreting a result with no fragments.')}</p>`;
   const references = result.language === 'es'
     ? `<p>Real Academia Española &amp; Asociación de Academias de la Lengua Española. (2010). <i>Ortografía de la lengua española</i>. Espasa. Las convenciones sobre diptongos, triptongos, hiatos, <i>qu</i>/<i>gu</i> y diéresis orientan las reglas de respaldo.</p><p>Barrio-Cantalejo, I. M., Simón-Lorda, P., Melguizo, M., Escalona, I., Marijuán, M. I., &amp; Hernando, P. (2008). Validación de la Escala INFLESZ para evaluar la legibilidad de los textos dirigidos a pacientes. <i>Anales del Sistema Sanitario de Navarra, 31</i>(2), 135-152. https://recyt.fecyt.es/index.php/ASSN/article/view/1953</p><p>de Vera, J. (2026). <i>Pylabeador</i> (Version 0.9.0) [Computer software]. https://pypi.org/project/pylabeador/</p>`
     : `<p>Flesch, R. (1948). A new readability yardstick. <i>Journal of Applied Psychology, 32</i>(3), 221-233. https://doi.org/10.1037/h0057532</p><p>Carnegie Mellon University. (n.d.). <i>The CMU pronouncing dictionary</i> [Data set]. https://github.com/cmusphinx/cmudict</p><p>Microsoft. (n.d.). <i>Get your document's readability and level statistics in Microsoft Word.</i> https://support.microsoft.com/en-us/word/get-your-document-s-readability-and-level-statistics-in-microsoft-word</p><p>Microsoft. (n.d.). <i>ReadabilityStatistics collection (Word).</i> https://learn.microsoft.com/en-us/office/vba/api/word.readabilitystatistics</p>`;
-  const fragmentData = all.map((fragment, index) => {
-    const severity = severityForReading(fragment.score, fragment.level);
-    const color = ({ red: '#b21d27', orange: '#9c4609', amber: '#7b5700', lime: '#46652f', green: '#12624c' })[severity.code] || '#173b49';
-    return `<article><h3>${index + 1}. ${e(fragment.pageTitle || t('Sin título', 'Untitled'))}</h3><p class="url">${e(sourceLabel(fragment.pageUrl))}</p><p><b>${t('Índice', 'Score')}: <span style="color:${color}">${number(fragment.score)}</span></b> · ${e(severity.action)} · ${reportCount(fragment.words, t('palabra', 'word'), t('palabras', 'words'), locale)} · ${reportCount(fragment.sentences, t('frase', 'sentence'), t('frases', 'sentences'), locale)} · ${reportCount(fragment.syllables, t('sílaba estimada', 'estimated syllable'), t('sílabas estimadas', 'estimated syllables'), locale)}</p><p>${e(fragment.text)}</p></article>`;
+  const fragmentDriver = fragment => {
+    const words = Number(fragment.words);
+    const sentences = Number(fragment.sentences);
+    const syllables = Number(fragment.syllables);
+    if (!(words > 0) || !(sentences > 0) || !(syllables > 0)) return '—';
+    const wordsPerSentence = words / sentences;
+    const syllablesPerWord = syllables / words;
+    const sentencePenalty = result.language === 'en' ? 1.015 * wordsPerSentence : wordsPerSentence;
+    const syllablePenalty = result.language === 'en' ? 84.6 * syllablesPerWord : 62.3 * syllablesPerWord;
+    const dominant = sentencePenalty >= syllablePenalty
+      ? t('frases más largas', 'longer sentences')
+      : t('palabras más largas', 'longer words');
+    return `${number(wordsPerSentence)} ${t('palabras/frase', 'words/sentence')} · ${number(syllablesPerWord)} ${t('sílabas/palabra', 'syllables/word')} (${dominant})`;
+  };
+  const compactTable = (headers, rows) => `<table class="compact-fragment-table"><thead><tr>${headers.map(header => `<th>${e(header)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(value => `<td>${e(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const colorGroups = ['red', 'orange', 'amber', 'lime', 'green'];
+  let fragmentData = colorGroups.map((code) => {
+    const grouped = all.filter(fragment => severityForReading(fragment.score, fragment.level).code === code);
+    if (!grouped.length) return '';
+    const heading = `${trafficLabel(code)} — ${severityForReading(grouped[0].score, grouped[0].level).action}`;
+    return `<section class="fragment-group fragment-group-${code}"><h3>${e(heading)} (${grouped.length.toLocaleString(locale)})</h3>${compactTable([t('N.º', 'No.'), t('Puntuación', 'Score'), t('Indicadores', 'Drivers'), t('Fragmento', 'Fragment'), t('Origen', 'Source')], grouped.map((fragment, index) => [String(index + 1), `${number(fragment.score)} · ${severityForReading(fragment.score, fragment.level).action}`, fragmentDriver(fragment), fragment.text, sourceLabel(fragment.pageUrl)]))}</section>`;
   }).join('');
+  const reportFragmentStyle = '<style>.fragment-group{break-inside:avoid;margin:14px 0}.fragment-group h3{margin:16px 0 6px;padding:5px 8px;border-left:4px solid #52666c;background:#f4f7f7;font-size:10pt}.fragment-group-red h3{border-color:#b21d27}.fragment-group-orange h3{border-color:#9c4609}.fragment-group-amber h3{border-color:#7b5700}.fragment-group-lime h3{border-color:#46652f}.fragment-group-green h3{border-color:#12624c}.compact-fragment-table{table-layout:auto;font-size:7.7pt}.compact-fragment-table th,.compact-fragment-table td{padding:4px}.compact-fragment-table th:nth-child(1){width:4%}.compact-fragment-table th:nth-child(2){width:13%}.compact-fragment-table th:nth-child(3){width:18%}.compact-fragment-table th:nth-child(5){width:18%}</style>';
+  fragmentData = `${reportFragmentStyle}${fragmentData}`;
   const briefMethod = `<p>${e(result.metric || unavailable)}. ${t(`Se calculó a partir de las palabras, frases y sílabas del texto extraído. Se incluyeron párrafos de al menos ${valueOrDash(criteria.minFragmentWords)} palabras y páginas de al menos ${valueOrDash(criteria.minWords)} palabras.`, `It was calculated from the words, sentences, and syllables in the extracted text. Paragraphs of at least ${valueOrDash(criteria.minFragmentWords)} words and pages of at least ${valueOrDash(criteria.minWords)} words were included.`)}</p>`;
-  const fullMethod = `<h2>${t('Método reproducible', 'Reproducible method')}</h2><p><strong>${e(result.metric || unavailable)}.</strong> ${t(`Mínimo de palabras por fragmento: ${valueOrDash(criteria.minFragmentWords)}. Mínimo por página: ${valueOrDash(criteria.minWords)}.`, `Minimum words per fragment: ${valueOrDash(criteria.minFragmentWords)}. Minimum words per page: ${valueOrDash(criteria.minWords)}.`)}</p><p>${t('Cada puntuación de página se calcula con el total de palabras, frases y sílabas de su texto extraído. Los párrafos ayudan a localizar el contenido que conviene revisar, pero no se promedian para crear la puntuación de página. El recuento de sílabas es una estimación reproducible; no equivale a una prueba con lectores.', 'Each page score is calculated from the total words, sentences, and syllables in its extracted text. Paragraphs help locate content to review, but they are not averaged to create the page score. The syllable count is a reproducible estimate; it is not a test with readers.')}</p><h3>${t('Fórmula y categorías', 'Formula and categories')}</h3><p>${result.language === 'es' ? (es ? 'Szigriszt-Pazos: 206,835 − 62,3 × (sílabas / palabras) − (palabras / frases). Las categorías INFLESZ se interpretan conforme a Barrio-Cantalejo et al. (2008).' : 'Szigriszt-Pazos: 206.835 − 62.3 × (syllables / words) − (words / sentences). INFLESZ categories are interpreted in line with Barrio-Cantalejo et al. (2008).') : 'Flesch Reading Ease: 206.835 − 84.6 × (syllables / words) − 1.015 × (words / sentences) (Flesch, 1948).'}</p>${processingCriteriaReportMarkup(result.language, language)}<p>${result.language === 'es' ? t('Los colores representan categorías de dificultad y facilitan localizar qué fragmentos revisar primero. No son una segunda prueba ni un porcentaje de comprensión.', 'The colours represent difficulty categories and make it easier to locate fragments to review first. They are not a second test or a percentage of comprehension.') : t('The colours group Flesch Reading Ease categories and make it easier to locate fragments to review first. They are not a second test or a percentage of comprehension.', 'The colours group Flesch Reading Ease categories and make it easier to locate fragments to review first. They are not a second test or a percentage of comprehension.')}</p>`;
-  const briefReportSections = `<h2>${t('Resultados principales', 'Main results')}</h2>${summaryList}<h2>${t('Qué revisar primero', 'What to review first')}</h2><p>${t('Se muestran hasta cinco fragmentos con puntuación más baja. La lista sirve para orientar la revisión; el informe completo incluye todos los fragmentos analizados.', 'Up to five lowest-scoring fragments are shown. This list guides the review; the full report includes every analyzed fragment.')}</p>${briefFindings}<h2>${t('Alcance y límites', 'Scope and limits')}</h2>${scopeList}<h2>${t('Cómo se calculó', 'How it was calculated')}</h2>${briefMethod}<h2>${t('Comprobaciones del método', 'Method checks')}</h2>${reportSyllableValidationSection(result, table, { full: false, es })}${reportIndexValidationSection(result, table, { full: false, es })}<p class="report-note">${t('El informe completo añade las tablas técnicas, los resultados por página, todos los fragmentos y las referencias.', 'The full report adds the technical tables, page results, all fragments, and references.')}</p>`;
-  const fullReportSections = `<h2>${t('Resumen y alcance', 'Summary and scope')}</h2>${summaryList}${scopeList}${coverage ? `<h2>${t('Cobertura del dominio', 'Domain coverage')}</h2>${coverageIntro}${coverageData}<p>${t('La tabla describe lo que se detectó y procesó en esta ejecución. No demuestra que se haya revisado cada contenido posible del dominio.', 'The table describes what was detected and processed in this run. It does not demonstrate that every possible item of domain content was reviewed.')}</p>` : ''}<h2>${t('Cómo interpretar el informe', 'How to interpret this report')}</h2><p>${t('La puntuación de legibilidad estima la dificultad lingüística del texto: una cifra más baja indica mayor dificultad estimada. No es un porcentaje de comprensión. Úsala para ordenar las revisiones y complétala con pruebas de usuarios, contexto y requisitos de accesibilidad.', 'The readability score estimates the linguistic difficulty of text: a lower figure indicates greater estimated difficulty. It is not a percentage of comprehension. Use it to order reviews and complement it with user testing, context, and accessibility requirements.')}</p>${fullMethod}<section class="validation-block"><h2>${t('Comprobaciones del método', 'Method checks')}</h2>${reportSyllableValidationSection(result, table, { full: true, es })}${reportIndexValidationSection(result, table, { full: true, es })}</section><h2>${t('Resultados por página', 'Page results')}</h2><p>${t('Cada fila corresponde a una página o archivo. “Analizada” indica que se pudo calcular una puntuación; “contenido duplicado excluido” indica que otra dirección devolvió el mismo texto y no se contó dos veces; una raya significa que ese dato no estaba disponible, no que fuera cero.', 'Each row represents a page or file. “Analyzed” means a score could be calculated; “duplicate content excluded” means another address returned the same text and was not counted twice; a dash means the datum was unavailable, not zero.')}</p>${pageData}<h2>${t('Todos los fragmentos analizados', 'All analyzed fragments')}</h2><p>${t('Los fragmentos se ordenan desde la puntuación más baja, que señala mayor dificultad textual estimada, hasta la más alta.', 'Fragments are ordered from the lowest score, which signals greater estimated text difficulty, to the highest.')}</p>${fragmentData}<h2>${t('Trazabilidad y notas técnicas', 'Traceability and technical notes')}</h2><p>${t('Esta tabla permite comprobar cómo entró cada dirección en el análisis. “Origen” indica cómo se encontró; “elegible” indica si cumplió los criterios; “seleccionada” indica si se incluyó. Una celda vacía no significa cero.', 'This table shows how each address entered the analysis. “Source” states how it was found; “eligible” states whether it met the criteria; “selected” states whether it was included. A blank cell does not mean zero.')}</p>${table(['URL',t('Origen','Source'),t('Sección','Section'),t('Profundidad','Depth'),t('Elegible','Eligible'),t('Seleccionada','Selected'),t('Motivo','Reason')],(result.samplingFrame ?? []).map(row=>[row.url,row.source,row.section,row.depth,row.eligible ? t('Sí','Yes') : t('No','No'),row.selected ? t('Sí','Yes') : t('No','No'),row.exclusionReason || row.selectionReason || '—']))}${pages.filter(page=>page.reason).map(page=>`<p class="url">${e(page.url)}: ${e(page.reason)}</p>`).join('')}<h2>${t('Referencias', 'References')}</h2><div class="refs">${references}<p>Speer, R. (2023). <i>wordfreq</i> (Version 3.1.1) [Computer software]. https://pypi.org/project/wordfreq/3.1.1/</p><p>World Wide Web Consortium. (2023). <i>Web Content Accessibility Guidelines (WCAG) 2.2.</i> https://www.w3.org/TR/2023/REC-WCAG22-20231005/</p><p>World Wide Web Consortium. (2021). <i>Making content usable for people with cognitive and learning disabilities.</i> https://www.w3.org/TR/coga-usable/</p></div>`;
+  const fullMethod = `<h2>${t('Método reproducible', 'Reproducible method')}</h2><p><strong>${e(result.metric || unavailable)}.</strong> ${t(`Mínimo de palabras por fragmento: ${valueOrDash(criteria.minFragmentWords)}. Mínimo por página: ${valueOrDash(criteria.minWords)}.`, `Minimum words per fragment: ${valueOrDash(criteria.minFragmentWords)}. Minimum words per page: ${valueOrDash(criteria.minWords)}.`)}</p><p>${t('Cada puntuación de página se calcula con el total de palabras, frases y sílabas de su texto extraído. Los párrafos ayudan a localizar el contenido que conviene revisar, pero no se promedian para crear la puntuación de página. El recuento de sílabas es una estimación reproducible; no equivale a una prueba con lectores.', 'Each page score is calculated from the total words, sentences, and syllables in its extracted text. Paragraphs help locate content to review, but they are not averaged to create the page score. The syllable count is a reproducible estimate; it is not a test with readers.')}</p><h3>${t('Fórmula y categorías', 'Formula and categories')}</h3><p>${result.language === 'es' ? (es ? 'Szigriszt-Pazos: 206,835 − 62,3 × (sílabas / palabras) − (palabras / frases). Las categorías INFLESZ se interpretan conforme a Barrio-Cantalejo et al. (2008).' : 'Szigriszt-Pazos: 206.835 − 62.3 × (syllables / words) − (words / sentences). INFLESZ categories are interpreted in line with Barrio-Cantalejo et al. (2008).') : 'Flesch Reading Ease: 206.835 − 84.6 × (syllables / words) − 1.015 × (words / sentences) (Flesch, 1948).'}</p>${processingCriteriaReportMarkup(result.language, language)}<p>${result.language === 'es' ? t('Los colores representan categorías de dificultad y facilitan localizar qué fragmentos revisar primero. No son una segunda prueba ni un porcentaje de comprensión.', 'The colors represent difficulty categories and make it easier to locate fragments to review first. They are not a second test or a percentage of comprehension.') : t('The colors group Flesch Reading Ease categories and make it easier to locate fragments to review first. They are not a second test or a percentage of comprehension.', 'The colors group Flesch Reading Ease categories and make it easier to locate fragments to review first. They are not a second test or a percentage of comprehension.')}</p>`;
+  const rulesOnly = result.rulesOnlySyllableValidation?.data;
+  const briefChecks = rulesOnly
+    ? `<p class="report-note">${t('Comprobación de método: las reglas de sílabas sin diccionario coincidieron exactamente en ', 'Method check: dictionary-free syllable rules matched exactly for ')}${Math.round(Number(rulesOnly.exact_type_agreement) * Number(rulesOnly.compared_word_types)).toLocaleString(locale)} ${t('de', 'of')} ${Number(rulesOnly.compared_word_types).toLocaleString(locale)} ${t('palabras de referencia', 'reference words')} (${number(Number(rulesOnly.exact_type_agreement) * 100)} %; ${t('coincidencia ponderada por frecuencia', 'frequency-weighted agreement')} ${number(Number(rulesOnly.frequency_weighted_agreement) * 100)} %). ${t('El informe completo explica la validación y la comparación con el software de referencia.', 'The full report explains validation and the reference-software comparison.')}</p>`
+    : `<p class="report-note">${t('No se pudo cargar la comprobación de método; el informe completo indica cómo regenerarla.', 'The method check could not be loaded; the full report explains how to regenerate it.')}</p>`;
+  const negativeScoreExplanation = pages.some(page => Number(page.score) < 0)
+    ? `<p class="report-note">${t('Una puntuación negativa es un resultado posible de la fórmula y señala una dificultad lingüística estimada muy alta; no es un error de cálculo.', 'A negative score is a possible formula result and signals very high estimated linguistic difficulty; it is not a calculation error.')}</p>`
+    : '';
+  const briefReportSections = `<h2>${t('Resultados principales', 'Main results')}</h2>${summaryList}<h2>${t('Qué revisar primero', 'What to review first')}</h2><p>${t('Se muestran hasta cinco fragmentos con puntuación más baja. La lista sirve para orientar la revisión; el informe completo incluye todos los fragmentos analizados.', 'Up to five lowest-scoring fragments are shown. This list guides the review; the full report includes every analyzed fragment.')}</p>${briefFindings}<h2>${t('Alcance y límites', 'Scope and limits')}</h2>${scopeList}<h2>${t('Cómo se calculó', 'How it was calculated')}</h2>${briefMethod}<h2>${t('Comprobaciones del método', 'Method checks')}</h2>${briefChecks}<p class="report-note">${t('El informe completo añade las tablas técnicas, los resultados por página, todos los fragmentos y las referencias.', 'The full report adds the technical tables, page results, all fragments, and references.')}</p>`;
+  let fullReportSections = `<h2>${t('Resumen y alcance', 'Summary and scope')}</h2>${summaryList}${scopeList}${coverage ? `<h2>${t('Cobertura del dominio', 'Domain coverage')}</h2>${coverageIntro}${coverageData}<p>${t('La tabla describe lo que se detectó y procesó en esta ejecución. No demuestra que se haya revisado cada contenido posible del dominio.', 'The table describes what was detected and processed in this run. It does not demonstrate that every possible item of domain content was reviewed.')}</p>` : ''}<h2>${t('Cómo interpretar el informe', 'How to interpret this report')}</h2><p>${t('La puntuación de legibilidad estima la dificultad lingüística del texto: una cifra más baja indica mayor dificultad estimada. No es un porcentaje de comprensión. Úsala para ordenar las revisiones y complétala con pruebas de usuarios, contexto y requisitos de accesibilidad.', 'The readability score estimates the linguistic difficulty of text: a lower figure indicates greater estimated difficulty. It is not a percentage of comprehension. Use it to order reviews and complement it with user testing, context, and accessibility requirements.')}</p>${fullMethod}<section class="validation-block"><h2>${t('Comprobaciones del método', 'Method checks')}</h2>${reportSyllableValidationSection(result, table, { full: true, es })}${reportIndexValidationSection(result, table, { full: true, es })}</section><h2>${t('Resultados por página', 'Page results')}</h2><p>${t('Cada fila corresponde a una página o archivo. “Analizada” indica que se pudo calcular una puntuación; “contenido duplicado excluido” indica que otra dirección devolvió el mismo texto y no se contó dos veces; una raya significa que ese dato no estaba disponible, no que fuera cero.', 'Each row represents a page or file. “Analyzed” means a score could be calculated; “duplicate content excluded” means another address returned the same text and was not counted twice; a dash means the datum was unavailable, not zero.')}</p>${pageData}<h2>${t('Todos los fragmentos analizados', 'All analyzed fragments')}</h2><p>${t('Los fragmentos se ordenan desde la puntuación más baja, que señala mayor dificultad textual estimada, hasta la más alta.', 'Fragments are ordered from the lowest score, which signals greater estimated text difficulty, to the highest.')}</p>${fragmentData}<h2>${t('Trazabilidad y notas técnicas', 'Traceability and technical notes')}</h2><p>${t('Esta tabla permite comprobar cómo entró cada dirección en el análisis. “Origen” indica cómo se encontró; “elegible” indica si cumplió los criterios; “seleccionada” indica si se incluyó. Una celda vacía no significa cero.', 'This table shows how each address entered the analysis. “Source” states how it was found; “eligible” states whether it met the criteria; “selected” states whether it was included. A blank cell does not mean zero.')}</p>${table(['URL',t('Origen','Source'),t('Sección','Section'),t('Profundidad','Depth'),t('Elegible','Eligible'),t('Seleccionada','Selected'),t('Motivo','Reason')],(result.samplingFrame ?? []).map(row=>[row.url,row.source,row.section,row.depth,row.eligible ? t('Sí','Yes') : t('No','No'),row.selected ? t('Sí','Yes') : t('No','No'),row.exclusionReason || row.selectionReason || '—']))}${pages.filter(page=>page.reason).map(page=>`<p class="url">${e(page.url)}: ${e(page.reason)}</p>`).join('')}<h2>${t('Referencias', 'References')}</h2><div class="refs">${references}<p>Speer, R. (2023). <i>wordfreq</i> (Version 3.1.1) [Computer software]. https://pypi.org/project/wordfreq/3.1.1/</p><p>World Wide Web Consortium. (2023). <i>Web Content Accessibility Guidelines (WCAG) 2.2.</i> https://www.w3.org/TR/2023/REC-WCAG22-20231005/</p><p>World Wide Web Consortium. (2021). <i>Making content usable for people with cognitive and learning disabilities.</i> https://www.w3.org/TR/2023/REC-WCAG22-20231005/</p></div>`;
+  fullReportSections = fullReportSections
+    .replace(fullMethod, `${negativeScoreExplanation}${fullMethod}`)
+    .replace(
+      t('Los fragmentos se ordenan desde la puntuación más baja, que señala mayor dificultad textual estimada, hasta la más alta.', 'Fragments are ordered from the lowest score, which signals greater estimated text difficulty, to the highest.'),
+      t('Los fragmentos se agrupan por categoría de color. En cada fila se muestran los dos componentes de la fórmula para orientar la revisión: palabras por frase y sílabas por palabra.', 'Fragments are grouped by color category. Each row shows the two formula components to guide review: words per sentence and syllables per word.'),
+    )
+    .replace(
+      'Making content usable for people with cognitive and learning disabilities.</i> https://www.w3.org/TR/2023/REC-WCAG22-20231005/',
+      'Making content usable for people with cognitive and learning disabilities.</i> https://www.w3.org/TR/coga-usable/',
+    );
   const reportSections = full ? fullReportSections : briefReportSections;
   const readableReportMarkup = `<!doctype html><html lang="${es ? 'es' : 'en'}"><head><meta charset="utf-8"><title>Web Readability Radar - ${kind} report</title><style>
   @page{size:A4;margin:20mm 17mm}body{font:11pt/1.55 Arial;color:#172b32;max-width:180mm;margin:25px auto}header{border-bottom:3px solid #187568;padding-bottom:18px}h1{font-size:25pt;margin:8px 0}h2{font-size:16pt;margin-top:28px;border-bottom:1px solid #cad6d8;padding-bottom:5px}h3{font-size:12pt;margin-top:20px}h4{font-size:10.5pt;margin:18px 0 6px}p{overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:9pt;table-layout:fixed}th,td{border:1px solid #ccd6d8;padding:6px;vertical-align:top;overflow-wrap:anywhere}th{background:#edf4f3;text-align:left}thead{display:table-header-group}tr{break-inside:avoid}article{margin:18px 0;padding-bottom:14px;border-bottom:1px solid #ccd6d8}.finding{break-inside:avoid}.url{font-size:9pt;color:#52666c}.refs p{padding-left:18px;text-indent:-18px}.report-list{margin:10px 0 18px;padding-left:22px}.report-list li{margin:7px 0}.summary-list{background:#f2f8f7;border-left:4px solid #187568;padding:12px 14px 12px 32px}.method-check{margin:18px 0;padding:0 0 14px;border-bottom:1px solid #ccd6d8}.report-note{color:#52666c;font-size:9pt}.validation-block{break-inside:avoid}.refs{break-inside:avoid}details{margin:12px 0;padding:8px;border:1px solid #ccd6d8}summary{font-weight:bold;cursor:pointer}button{padding:12px 20px;margin-bottom:20px}@media print{button{display:none}body{margin:0;max-width:none}h2,h3,h4{break-after:avoid}.validation-block{break-inside:auto}}

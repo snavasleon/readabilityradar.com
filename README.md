@@ -2,19 +2,9 @@
 
 **A transparent, reproducible readability review tool for Spanish and English web content.**
 
-[Open the web tool](https://readabilityradar.com) · [Download the Windows full-domain edition](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe) · [Read the technical documentation](Web_Readability_Radar_technical_documentation.pdf)
+[Open the web tool](https://readabilityradar.com) · [Download the Windows full-domain edition](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe) · [Read the technical documentation](docs/Web_Readability_Radar_technical_documentation.pdf) · [Cite this software](CITATION.cff)
 
 Current changes are recorded in [CHANGELOG.md](CHANGELOG.md).
-
-## Transparency statement
-
-This repository was developed with substantial assistance from **OpenAI Codex (GPT-5)**. Codex authored or revised the source code, interface, tests, deployment configuration, and documentation in response to the project requirements and feedback supplied by the named authors.
-
-**Sergio Navas León** and **Jon Andoni Duñabeitia** defined the project aims, provided the domain expertise and materials, reviewed decisions and outputs, decide what is published, and remain responsible for the research claims, validation interpretation, dissemination, and use of this software. This is a plain declaration of development assistance; it is not a quality certificate or a substitute for independent review. See [TRANSPARENCY.md](TRANSPARENCY.md) for the full statement.
-
-**Authors:** Sergio Navas León and Jon Andoni Duñabeitia — CINC, Universidad Nebrija.
-
----
 
 ## Start here
 
@@ -22,11 +12,17 @@ Choose the option that matches what you want to review. The visible reports alwa
 
 | If you want to… | Choose… | What happens |
 | --- | --- | --- |
-| Review one public URL | **One web page** on [readabilityradar.com](https://readabilityradar.com) | The browser retrieves and analyses that single page. Nothing is installed. |
-| Review an HTML file you already have | **HTML file** on the website | The file is analysed in your browser and is not uploaded. |
+| Review one public URL | **One web page** on [readabilityradar.com](https://readabilityradar.com) | The browser retrieves and analyzes that single page. Nothing is installed. |
+| Review an HTML file you already have | **HTML file** on the website | The file is analyzed in your browser and is not uploaded. |
 | Review a whole site | **Complete domain** and download the Windows application | The Windows application opens the complete local edition in your browser. The crawl and results stay on your computer. |
 
 The public website is for **one page or one local HTML file**. It does not silently crawl a domain. A complete-domain audit uses the Windows application so that crawling happens on the visitor's computer, not on a paid remote server. The public page hands the user to the directly opened local edition before the crawl starts. That edition can optionally render JavaScript-only content.
+
+## Transparency statement
+
+This repository was developed with substantial assistance from **OpenAI Codex (GPT-5)**. Codex authored or revised the source code, interface, tests, deployment configuration, and documentation in response to requirements and feedback from the named authors.
+
+**Authors:** **Sergio Navas León** and **Jon Andoni Duñabeitia** — CINC, Universidad Nebrija. They defined the project aims, provided domain expertise and materials, reviewed decisions and outputs, decide what is published, and remain responsible for research claims, validation interpretation, dissemination, and use of this software. This is a declaration of development assistance, not a quality certificate or a substitute for independent review. Read the [full transparency statement](docs/TRANSPARENCY.md).
 
 ## What the tool does — and does not do
 
@@ -43,9 +39,9 @@ A score is a reproducible linguistic indicator, **not** a percentage of reader c
 
 1. Open [readabilityradar.com](https://readabilityradar.com).
 2. Select **One web page** or **HTML file**, then provide the URL or file.
-3. Select **Analyse now**, review the results, and download a report if useful.
+3. Select **Analyze now**, review the results, and download a report if useful.
 
-The site scores only text confirmed as Spanish or English. Text declared in any other language is not scored, and text for which neither supported language can be confirmed is excluded from the score and fragment list. French, Portuguese, Catalan and Galician are named in the checks because their proximity to Spanish makes false positives more likely; they are not a list of the only excluded languages. Italian, Malay, Japanese, or any other unsupported or unconfirmed language is also left out. A page with no confirmed Spanish or English text remains unscored. Isolated interface microcopy of fewer than four words, such as “Read more”, “Share”, or “Compartir”, is ignored for this language decision and does not create a fragment. A Spanish-English page can be analysed only when the selected language clearly predominates; only paragraphs in that language are included. As with any automatic screen, an incorrect <code>lang</code> declaration or a text that closely resembles Spanish or English can require human review.
+The site scores only text confirmed as Spanish or English. Text declared in any other language is not scored, and text for which neither supported language can be confirmed is excluded from the score and fragment list. French, Portuguese, Catalan, and Galician are named in the checks because their proximity to Spanish makes false positives more likely; they are not the only excluded languages. Italian, Malay, Japanese, or any other unsupported or unconfirmed language is also left out. A page with no confirmed Spanish or English text remains unscored. Isolated interface microcopy of fewer than four words, such as “Read more,” “Share,” or “Compartir,” is ignored for this language decision and does not create a fragment. A Spanish-English page can be analyzed only when the selected language clearly predominates; only paragraphs in that language are included. As with any automatic screen, an incorrect <code>lang</code> declaration or text that closely resembles Spanish or English can require human review.
 
 ## Use the Windows full-domain edition
 
@@ -58,7 +54,7 @@ The Windows download is optional. It adds capacity; it does not open a second ve
 
 The companion can work through sitemaps, internal links, `robots.txt`, and up to **10,000 candidate pages**. Its complete local edition runs directly at `http://127.0.0.1:<port>/` in your browser, so the reports and intensive work remain on your Windows computer. It can optionally render JavaScript-heavy pages.
 
-No Node.js installation is needed for the download. Windows may show a first-launch warning because the application is not code-signed. Download it only from this repository's [latest release](https://github.com/snavasleon/readabilityradar.com/releases/latest), and use the included `SHA256SUMS.txt` if you need to verify the file.
+No Node.js installation is needed for the download. Because the application is not code-signed, Windows SmartScreen may show a first-launch warning or an organization may block it. The project does not ask users to disable system protection or bypass a security policy. Download only from the [latest release](https://github.com/snavasleon/readabilityradar.com/releases/latest); each release publishes `SHA256SUMS.txt` so that a technical user can verify the exact file received.
 
 ## Privacy and security, in plain language
 
@@ -98,7 +94,7 @@ and Estopà, R. (2020). “Escalas de legibilidad aplicadas a informes médicos:
 límites de un análisis cuantitativo formal.” *Círculo de Lingüística Aplicada a
 la Comunicación*, 83, 205–216. https://doi.org/10.5209/clac.70574
 
-For the full technical method, validation material, limitations, and sources, read [Web_Readability_Radar_technical_documentation.pdf](Web_Readability_Radar_technical_documentation.pdf) and the [validation guide](validation/README.md).
+For the full technical method, validation material, limitations, and sources, read [Web_Readability_Radar_technical_documentation.pdf](docs/Web_Readability_Radar_technical_documentation.pdf) and the [validation guide](validation/README.md).
 
 ### Scope of the current validation corpus
 
@@ -117,8 +113,8 @@ This does not make the software a substitute for website-owner permission, legal
 - [`server.mjs`](server.mjs): the Windows companion and complete-domain engine.
 - [`resources/`](resources/): Spanish and English syllable resources.
 - [`validation/`](validation/): test pages, comparison data, scripts, and reproducibility materials.
-- [`DEPLOYMENT.md`](DEPLOYMENT.md): production architecture and deployment status.
-- [`REPOSITORY.md`](REPOSITORY.md): a guide for readers and contributors.
+- [`docs/`](docs/): deployment, repository, runtime, transparency, and technical-method documentation.
+- [`docs/REPOSITORY.md`](docs/REPOSITORY.md): a guide for readers and contributors.
 
 ## Run and inspect the source
 

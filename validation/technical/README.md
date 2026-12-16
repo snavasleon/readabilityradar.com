@@ -87,7 +87,7 @@ data; it does not automate Microsoft Word. Regenerate the Word measurements in
 Word before rerunning it if the English corpus changes.
 
 The release-specific outcome for this regeneration is recorded in
-[`v1.1.11-validation-summary.md`](v1.1.11-validation-summary.md).
+[`v1.1.12-validation-summary.md`](v1.1.12-validation-summary.md).
 
 ## Limits
 

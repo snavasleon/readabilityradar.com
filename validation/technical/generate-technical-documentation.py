@@ -32,6 +32,7 @@ SERVER_SHA = hashlib.sha256((ROOT / "server.mjs").read_bytes()).hexdigest()
 INDEX_EVIDENCE = json.loads((ROOT / "public" / "index-validation.json").read_text(encoding="utf-8"))
 SPANISH = INDEX_EVIDENCE["spanish"]
 ENGLISH = INDEX_EVIDENCE
+RULES_ONLY = json.loads((ROOT / "public" / "syllable-rules-only-validation.json").read_text(encoding="utf-8"))
 
 
 def paragraph(text: str, style: ParagraphStyle) -> Paragraph:
@@ -192,7 +193,7 @@ def build(output: Path) -> None:
         ["Local complete domain", "Up to 10,000 candidate pages, up to 50 sitemaps and internal links. All eligible discovered URLs are selected; there is no user-facing quick sample. The public page hands the user to the directly opened local edition before the crawl; optional local browser rendering is available there."],
         ["Local exact URL or HTML", "No inherited 30-second multi-page deadline. Each HTTP retrieval has a 12-second limit; an exact local page receives a separate 40-second analysis window that may include rendering."],
         ["Local concurrency", "One top-level page request at a time; at least 750 ms between requests to the same host, or a longer declared Crawl-delay when it fits the run's remaining time budget. Large complete-domain audits can take minutes or hours."],
-        ["robots.txt", "Adjacent User-agent lines are treated as one group; Allow/Disallow specificity, * and $ patterns are applied. A 5xx, timeout or other retrieval failure pauses crawling for that host; a 4xx follows RFC 9309's permissive unavailable-policy behaviour."],
+        ["robots.txt", "Adjacent User-agent lines are treated as one group; Allow/Disallow specificity, * and $ patterns are applied. A 5xx, timeout or other retrieval failure pauses crawling for that host; a 4xx follows RFC 9309's permissive unavailable-policy behavior."],
     ], [4.4 * cm, 11.5 * cm], styles))
     story.append(paragraph(
         "The public web edition intentionally avoids a paid server and does not crawl whole sites. The locally opened Windows edition supports sitemaps, internal links and optional rendering of JavaScript-only content. The public page uses a user-initiated handoff to open that edition before a complete-domain crawl starts.", styles["Body"]))
@@ -214,14 +215,16 @@ def build(output: Path) -> None:
         styles["Body"],
     ))
     english_all = next(row for row in ENGLISH["groups"] if row["group"] == "all")
+    rules_es = RULES_ONLY["es"]
+    rules_en = RULES_ONLY["en"]
     story.append(table([
         ["Evidence", "Current recorded result", "Interpretation"],
         ["Spanish paired comparison", f"{SPANISH['texts_compared']} controlled synthetic texts; mean absolute difference {SPANISH['mean_absolute_difference']:.2f}; Lin concordance {SPANISH['lins_concordance_correlation']:.3f}", "Radar versus recorded INFLESZ values; not representative webpage validation"],
         ["English bounded comparison", f"{english_all['texts_compared']} texts; bounded mean absolute difference {english_all['bounded_mean_absolute_difference']:.2f}; bounded Lin concordance {english_all['bounded_lins_concordance_correlation']:.3f}", "Radar versus Microsoft Word Flesch values on the common 0-100 scale"],
         ["Edition parity", "Spanish and English corpora, public demo pages, synthetic URL/decimal/hiatus, implied-paragraph, interface-exclusion and mixed-language cases", "Local and browser core must return identical processing results"],
-        ["Rules-only syllable diagnostic", "5,000 reference word types per language with both production dictionaries disabled", "Separates the fallback rules from normal dictionary-backed production results"],
+        ["Rules-only syllable diagnostic", f"Spanish: {rules_es['exact_count']}/{rules_es['compared_word_types']} exact; English: {rules_en['exact_count']}/{rules_en['compared_word_types']} exact and {rules_en['frequency_weighted_agreement'] * 100:.1f}% frequency-weighted", "Turns dictionaries off, so it tests fallback rules rather than comparing a dictionary with its own source"],
         ["Punctuation corpus", "20 Spanish and 20 English controlled snippets", "Manual external comparison sheet; external values remain blank until recorded with a named program and version"],
-        ["robots.txt policy", "Groups, wildcard/end-anchor rules, specificity, Crawl-delay, 4xx and 5xx/network behaviour", "Prevents a full-domain audit from bypassing a host's policy or continuing after an unsafe policy retrieval failure"],
+        ["robots.txt policy", "Groups, wildcard/end-anchor rules, specificity, Crawl-delay, 4xx and 5xx/network behavior", "Prevents a full-domain audit from bypassing a host's policy or continuing after an unsafe policy retrieval failure"],
         ["Local handoff security", "Local server integration check", "Confirms no static Turnstile in the local page, a compatible user-initiated loopback preflight, direct-local handoff for complete domains, and rejection of public-web access to private destinations"],
     ], [4.2 * cm, 6.2 * cm, 5.5 * cm], styles))
     story.append(paragraph(
@@ -261,6 +264,6 @@ def build(output: Path) -> None:
 
 
 if __name__ == "__main__":
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "Web_Readability_Radar_technical_documentation.pdf"
+    target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "Web_Readability_Radar_technical_documentation.pdf"
     build(target)
     print(target)

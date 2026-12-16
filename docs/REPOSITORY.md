@@ -1,6 +1,6 @@
 # Repository guide
 
-This is the public, inspectable source repository for **Web Readability Radar**. If you are new to the project, start with the [README](README.md): it explains which edition to use, what the scores mean, what happens to data, and how the Windows companion relates to the website.
+This is the public, inspectable source repository for **Web Readability Radar**. If you are new to the project, start with the [README](../README.md): it explains which edition to use, what the scores mean, what happens to data, and how the Windows companion relates to the website.
 
 ## Development transparency
 
@@ -15,7 +15,8 @@ The codebase, interface, tests, deployment configuration, and documentation were
 | `server.mjs` | Local Windows companion and complete-domain crawler. |
 | `resources/` | Spanish and English syllable resources used by the shared core. |
 | `validation/` | Tests, validation outputs, fixtures, and reproducibility instructions. |
-| `Web_Readability_Radar_technical_documentation.pdf` | Technical method, validation evidence, limitations, and references. |
+| `docs/Web_Readability_Radar_technical_documentation.pdf` | Technical method, validation evidence, limitations, and references. |
+| `CITATION.cff` | Machine-readable software citation metadata for GitHub's Cite this repository feature. |
 
 ## Before you run or deploy anything
 
@@ -23,6 +24,7 @@ The codebase, interface, tests, deployment configuration, and documentation were
 - The public fetch route requires a Turnstile token. Its public site key is expected in browser code; the validation secret is an encrypted Cloudflare Worker secret named `TURNSTILE_SECRET_KEY`, never a repository file.
 - A push to `main` updates source code in GitHub; it does **not** deploy the production website automatically. Production deployment is described in [DEPLOYMENT.md](DEPLOYMENT.md).
 - A version tag (`v*`) triggers the GitHub Actions workflow that builds and publishes the Windows download.
+- The Windows application is not code-signed. SmartScreen or organization policy may block it; the repository does not ask users to disable those protections. Each release includes `SHA256SUMS.txt` for technical verification.
 
 ## Common paths
 
@@ -31,4 +33,4 @@ The codebase, interface, tests, deployment configuration, and documentation were
 - **Run from source:** install Node.js 18+, then `npm install` and `npm start`.
 - **Run checks:** `npm test`.
 - **Build a Windows executable:** `npm run build:windows`.
-- **Deploy the public Worker:** follow [cloudflare/README.md](cloudflare/README.md).
+- **Deploy the public Worker:** follow [cloudflare/README.md](../cloudflare/README.md).

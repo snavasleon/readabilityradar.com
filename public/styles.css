@@ -675,6 +675,21 @@ input:focus {
   line-height: 1.65;
 }
 
+.start-steps .feature-card > span {
+  display: inline-grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.start-steps .feature-card h3 {
+  margin: 11px 0 0;
+}
+
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
@@ -1092,6 +1107,19 @@ input:focus {
   margin: 12px 0 0;
   color: #2d403d;
   line-height: 1.8;
+}
+
+.fragment-drivers,
+.score-note {
+  margin: 10px 0 0;
+  color: #40534f;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.score-note {
+  padding-left: 10px;
+  border-left: 3px solid #9c4609;
 }
 
 .criteria-grid {
@@ -1542,6 +1570,26 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .fragment-facts .score-amber dd { color: #7b5700; }
 .fragment-facts .score-lime dd { color: #46652f; }
 .fragment-facts .score-green dd { color: #12624c; }
+.fragment-facts .fragment-id {
+  min-width: min(100%, 220px);
+  margin-left: auto;
+  padding-right: 0;
+}
+.fragment-facts .fragment-id dd {
+  color: #607176;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: .72rem;
+  font-weight: 600;
+}
+.fragment-source {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.fragment-source h3 {
+  margin-bottom: 4px;
+  font-size: .9rem;
+}
 
 .fragment-filter-bar {
   display: flex;
@@ -1615,7 +1663,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   .fragment-facts > div:nth-child(even) { padding-left: 14px; border-left: 1px solid var(--border); }
 }
 
-/* A quieter analytical identity: neutral surfaces, structural lines and restrained colour. */
+/* A quieter analytical identity: neutral surfaces, structural lines, and restrained color. */
 :root {
   --page: #f6f7f7;
   --panel: #ffffff;
