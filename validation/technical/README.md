@@ -84,13 +84,18 @@ colon, URLs, decimal values and documented common abbreviations are explicit
 implementation decisions. Changing them requires an author decision and a
 fresh validation run before new evidence can be attributed to the project.
 
-Pages with a declared or detected unsupported language do not receive a score.
-The transparent screen explicitly distinguishes French, Portuguese, Catalan
-and Galician from Spanish, as well as English. Text for which the screen has
-insufficient evidence is excluded from fragments and the page score; it is not
+Pages with a declared unsupported language do not receive a score, and the
+screen scores only paragraphs confirmed as Spanish or English. French,
+Portuguese, Catalan and Galician are explicitly distinguished because their
+close overlap with Spanish creates the highest foreseeable false-positive risk;
+they are not the only excluded languages. Any other unsupported or
+unconfirmed text, including text in another script, remains outside the score
+and fragment list. Text for which the screen has insufficient evidence is not
 treated as proof of an unsupported language and therefore cannot invalidate an
 otherwise clearly Spanish or English page. A Spanish-English mixed page can
 receive a score only when the selected language accounts for at least 80% of
-paragraph text; only that language's paragraphs are used. Common consent/menu
-exclusions are intentionally conservative heuristics; the exact fragments
-remain visible in the report for human review.
+paragraph text; only that language's paragraphs are used. The compact screen is
+not a universal language-identification model: an incorrect HTML `lang`
+declaration or unusually similar text can still need human review. Common
+consent/menu exclusions are intentionally conservative heuristics; the exact
+fragments remain visible in the report for human review.
