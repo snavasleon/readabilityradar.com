@@ -1,5 +1,5 @@
-import { analyzeOnline } from './online-analyzer.js?v=release-1.1.10';
-import { processingFingerprintMaterial } from './core/readability-core.browser.js?v=release-1.1.10';
+import { analyzeOnline } from './online-analyzer.js?v=release-1.1.11';
+import { processingFingerprintMaterial } from './core/readability-core.browser.js?v=release-1.1.11';
 
 const STRINGS = {
   es: {
@@ -1453,11 +1453,11 @@ function processingDescription(analysisLocale, interfaceLocale = language) {
   if (interfaceLocale === 'es') {
     return spanishAnalysis
       ? 'Fragmentos: cada resultado procede de un párrafo HTML completo y nunca se corta por longitud. Las copias textuales idénticas dentro de una misma URL se excluyen para no duplicar resultados. Frases: segmentos no vacíos separados por punto, punto y coma, dos puntos, interrogación, admiración o raya. Los signos consecutivos y los espacios finales no añaden frases. Los puntos y comas dentro de números, URLs o dominios no separan frases. El punto de una abreviatura también separa. Números y símbolos cuentan como una palabra de una sílaba. Las abreviaturas reconocidas cuentan una sílaba; los compuestos con guion son una palabra. Las vocales, hiatos y diptongos siguen las convenciones ortográficas de la RAE y ASALE (2010); las palabras frecuentes usan la referencia de pylabeador (de Vera, 2026).'
-      : 'Fragmentos: cada resultado procede de un párrafo HTML completo y nunca se acorta para mostrarlo. Las copias textuales idénticas dentro de una misma URL se excluyen para no duplicar resultados. Las frases inglesas se identifican mediante grupos de punto, interrogación o admiración seguidos de espacio o final de texto, con un mínimo de una frase. Se emplean el algoritmo inglés de palabras y sílabas y la fórmula Flesch Reading Ease.';
+      : 'Fragmentos: cada resultado procede de un párrafo HTML completo y nunca se acorta para mostrarlo. Las copias textuales idénticas dentro de una misma URL se excluyen para no duplicar resultados. Las frases inglesas usan los mismos separadores principales que en español: punto, punto y coma, dos puntos, interrogación, admiración y raya. En inglés, el punto y coma y los dos puntos solo cierran si van seguidos de espacio, signo de cierre o final de texto; así se conservan horas, proporciones y URL. Se mantienen las abreviaturas por contexto, las comillas y paréntesis de cierre y el tramo final sin signo. Se emplean el algoritmo inglés de palabras y sílabas y la fórmula Flesch Reading Ease.';
   }
   return spanishAnalysis
     ? 'Fragments: each result comes from one complete HTML paragraph and is never shortened for display. Identical copies within the same URL are excluded to prevent duplicate results. Spanish sentences are non-empty segments separated by a period, semicolon, colon, question mark, exclamation mark or dash. Consecutive punctuation and trailing spaces do not add sentences. Periods and commas within numbers, URLs or domains do not split sentences. Numbers and symbols count as one one-syllable word. Recognized abbreviations count as one syllable, and hyphenated compounds count as one word. Vowels, hiatuses and diphthongs follow RAE and ASALE spelling conventions (2010); frequent words use the pylabeador reference (de Vera, 2026).'
-    : 'Fragments: each result comes from one complete HTML paragraph and is never shortened for display. Identical copies within the same URL are excluded to prevent duplicate results. Sentences use groups of periods, question marks or exclamation marks followed by whitespace or the end of text, with a minimum of one. The English word and syllable algorithms are unchanged.';
+    : 'Fragments: each result comes from one complete HTML paragraph and is never shortened for display. Identical copies within the same URL are excluded to prevent duplicate results. English uses the same main separators as Spanish: period, semicolon, colon, question mark, exclamation mark and em dash. In English, a semicolon or colon closes only before whitespace, a closing mark or the end of text, preserving times, ratios and URLs. Contextual abbreviations, closing marks and a final unpunctuated segment are retained. The English word and syllable algorithms are unchanged.';
 }
 
 function processingCriteriaSections(analysisLocale, interfaceLocale = language) {
@@ -1467,11 +1467,11 @@ function processingCriteriaSections(analysisLocale, interfaceLocale = language) 
     return spanishInterface
       ? [
         { title: 'Fragmentos', items: ['Cada resultado procede de un párrafo HTML completo; no se recorta.', 'Las copias textuales idénticas de una misma URL se excluyen para evitar duplicados.'] },
-        { title: 'Cálculo', items: ['Las frases se identifican por grupos de punto, interrogación o admiración.', 'Se aplican el algoritmo inglés de palabras y sílabas y la fórmula Flesch Reading Ease.'] },
+        { title: 'Cálculo', items: ['Las frases usan los mismos separadores principales que en español: punto, punto y coma, dos puntos, interrogación, admiración y raya.', 'En inglés, el punto y coma y los dos puntos solo cierran antes de un espacio, signo de cierre o final de texto; así se conservan horas, proporciones y URL.', 'Se aplican el algoritmo inglés de palabras y sílabas y la fórmula Flesch Reading Ease.'] },
       ]
       : [
         { title: 'Fragments', items: ['Each result comes from one complete HTML paragraph and is never shortened.', 'Identical text within the same URL is excluded to avoid duplicates.'] },
-        { title: 'Calculation', items: ['Sentences use groups of periods, question marks or exclamation marks.', 'The English word and syllable algorithms and Flesch Reading Ease are applied.'] },
+        { title: 'Calculation', items: ['Sentences use the same main separators as Spanish: period, semicolon, colon, question mark, exclamation mark and em dash.', 'In English, semicolons and colons close only before whitespace, a closing mark or the end of text; this preserves times, ratios and URLs.', 'The English word and syllable algorithms and Flesch Reading Ease are applied.'] },
       ];
   }
   return spanishInterface

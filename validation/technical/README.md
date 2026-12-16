@@ -70,6 +70,7 @@ a syllable dictionary, or `server.mjs`:
 ```text
 node validation/technical/test-processing.mjs
 node validation/technical/syllable-rules-only.mjs
+node validation/punctuation/refresh-radar-counts.mjs
 node validation/spanish/technical/index-comparison/calculate-radar.mjs
 node validation/spanish/technical/syllables/rerun-syllables.mjs
 node validation/english/technical/index-comparison/calculate-radar.mjs
@@ -85,6 +86,9 @@ The English summary script relies on the checked-in Microsoft Word comparison
 data; it does not automate Microsoft Word. Regenerate the Word measurements in
 Word before rerunning it if the English corpus changes.
 
+The release-specific outcome for this regeneration is recorded in
+[`v1.1.11-validation-summary.md`](v1.1.11-validation-summary.md).
+
 ## Limits
 
 The tokenisation conventions for opening punctuation, time expressions with a
@@ -92,8 +96,24 @@ colon, URLs, decimal values and documented common abbreviations are explicit
 implementation decisions. Changing them requires an author decision and a
 fresh validation run before new evidence can be attributed to the project.
 
-For English, Radar checks a closing quote, apostrophe, parenthesis, bracket or
-brace after `.`, `?` or `!` before deciding whether the mark closes a sentence.
+Radar uses the same documented separators in both supported languages: `.`,
+`;`, `:`, `?`, `!`, and the em dash (`—`). This follows Flesch's stated
+counting convention (Flesch, 1979, *How to Write Plain English*) and the
+INFLESZ-oriented separator list described by Porras-Garzón and Estopà (2020,
+pp. 209–210). In English, `;` and `:` close only when followed by whitespace,
+a closing quotation mark, parenthesis, bracket or brace, or the end of the
+text. Thus `10:30`, `3:1`, and URL syntax remain inside a sentence. The en
+dash (`–`) is not a separator in either language.
+
+Sources: Flesch, R. (1979). *How to Write Plain English: A Book for Lawyers
+and Consumers*. Harper & Row. Porras-Garzón, J. M., & Estopà, R. (2020).
+“Escalas de legibilidad aplicadas a informes médicos: límites de un análisis
+cuantitativo formal.” *Círculo de Lingüística Aplicada a la Comunicación*, 83,
+205–216. https://doi.org/10.5209/clac.70574
+
+For English, Radar also checks a closing quote, apostrophe, parenthesis,
+bracket or brace after `.`, `?` or `!` before deciding whether the mark closes
+a sentence.
 It protects `Mr.`, `Mrs.`, `Ms.`, `Dr.`, `Prof.` and `St.` before a following
 word; protects `No.` and `Fig.` before a number; and resolves `e.g.`, `i.e.`,
 `etc.`, `vs.`, `Inc.`, `Ltd.`, `Jr.`, `U.S.` and `U.K.` from the next token.

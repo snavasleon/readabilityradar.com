@@ -320,18 +320,34 @@ export function createReadabilityCore({
     return !sentenceStarters.has(context.nextWord.toLowerCase());
   }
 
+  function isEnglishColonOrSemicolonBoundary(text, index) {
+    const following = text[index + 1] ?? '';
+    // Colons and semicolons are shared Flesch/INFLESZ separators only where
+    // they visibly delimit a unit. This keeps times, ratios and URL syntax
+    // inside one English sentence.
+    return !following || /\s/u.test(following) || /["'’”»\]\)}]/u.test(following);
+  }
+
   function englishSentenceSegments(text) {
     const source = String(text ?? '');
     const segments = [];
     let start = 0;
     for (let index = 0; index < source.length; index += 1) {
       const character = source[index];
-      if (!'.?!'.includes(character)) continue;
+      const terminalMark = '.?!'.includes(character);
+      const colonOrSemicolon = ';:'.includes(character);
+      const emDash = character === '—';
+      if (!terminalMark && !colonOrSemicolon && !emDash) continue;
+      if (colonOrSemicolon && !isEnglishColonOrSemicolonBoundary(source, index)) continue;
       if (character === '.' && isProtectedEnglishAbbreviationPeriod(source, index)) continue;
       let end = index + 1;
-      while (source[end] && '.?!'.includes(source[end])) end += 1;
+      while (source[end] && '.?!;:\u2014'.includes(source[end])) end += 1;
       while (/["'’”»\]\)}]/u.test(source[end] ?? '')) end += 1;
-      if (end < source.length && !/\s/u.test(source[end])) {
+      // Periods, questions and exclamations retain their existing whitespace
+      // requirement after closing punctuation. Colons, semicolons and em
+      // dashes have already passed their own rule above: a dash always splits,
+      // while a colon or semicolon may be followed directly by a closer.
+      if (terminalMark && end < source.length && !/\s/u.test(source[end])) {
         index = end - 1;
         continue;
       }

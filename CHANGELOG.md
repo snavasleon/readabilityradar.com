@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.1.11 — 16 December 2026
+
+### Shared sentence-boundary convention
+
+- English now uses the same documented separators as Spanish: `.`, `;`, `:`,
+  `?`, `!`, and the em dash (`—`). The en dash (`–`) remains non-separating.
+- English semicolons and colons close only before whitespace, a closing mark,
+  or the end of text. This keeps times, ratios, and URLs intact.
+- Existing contextual English abbreviations, closing quotation/bracket marks,
+  and a final unpunctuated segment remain unchanged.
+- Spanish formulas and Spanish segmentation rules are unchanged.
+
+### Validation and evidence
+
+- Added automatic English checks for semicolons, colons, protected time/ratio/
+  URL syntax, and em dashes with and without surrounding spaces.
+- Refilled the Radar-count column in the 40-text punctuation corpus while
+  leaving all external-program fields empty.
+- Documented the shared convention, its automatic-boundary limitation, and the
+  Flesch (1979) and Porras-Garzón and Estopà (2020, pp. 209–210) sources.
+
 ## 1.1.10 — 16 December 2026
 
 ### English sentence boundaries

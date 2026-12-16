@@ -88,9 +88,15 @@ The extractor:
 - respects paragraph closures browsers infer from malformed HTML;
 - removes navigation, footers, hidden regions, and common cookie/menu containers before scoring;
 - keeps recognised languages separate, excludes unconfirmed text from scoring, and ignores isolated microcopy of fewer than four words when deciding the page language;
-- treats Spanish opening punctuation, times, URLs, decimals, and common abbreviations carefully when counting sentences; and
-- treats English periods, question marks, and exclamation marks as sentence boundaries after closing quotation marks or brackets, handles documented abbreviations from their following context, and counts a final unpunctuated text segment as a sentence; and
+- uses the same documented sentence separators in Spanish and English—period, semicolon, colon, question mark, exclamation mark, and em dash—following Flesch (1979) and the INFLESZ conventions described by Porras-Garzón and Estopà (2020, pp. 209–210). English semicolons and colons close only before whitespace, a closing mark, or the end of text, preserving times, ratios, and URLs; and
+- treats Spanish opening punctuation, times, URLs, decimals, and common abbreviations carefully; retains English contextual abbreviation handling, closing quotation marks or brackets, and a final unpunctuated segment; and
 - applies the same English threshold in the screen, CSV, and report outputs.
+
+**Sentence-boundary sources.** Flesch, R. (1979). *How to Write Plain
+English: A Book for Lawyers and Consumers*. Harper & Row. Porras-Garzón, J. M.,
+and Estopà, R. (2020). “Escalas de legibilidad aplicadas a informes médicos:
+límites de un análisis cuantitativo formal.” *Círculo de Lingüística Aplicada a
+la Comunicación*, 83, 205–216. https://doi.org/10.5209/clac.70574
 
 For the full technical method, validation material, limitations, and sources, read [Web_Readability_Radar_technical_documentation.pdf](Web_Readability_Radar_technical_documentation.pdf) and the [validation guide](validation/README.md).
 

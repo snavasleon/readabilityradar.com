@@ -54,6 +54,13 @@ const englishSentenceCases=[
  ['combined_closers','He wrote “the end.”) Then he left.',2],
  ['quoted_abbreviation','“The company is Apple Inc.” It opened in 1976.',2],
  ['no_terminal_sign','A complete English sentence without final punctuation',1],
+ ['semicolon_boundary','The service is free; users can apply online.',2],
+ ['colon_boundary','Please bring these items: the form, an ID card, and proof of address.',2],
+ ['time_colon_preserved','The office opens at 10:30. Bring your card.',2],
+ ['em_dash_with_spaces','The office opens at nine — arrive a few minutes early — and closes at two.',3],
+ ['em_dash_without_spaces','The office opens at nine—arrive a few minutes early—and closes at two.',3],
+ ['url_colon_preserved','Visit https://example.com for details.',1],
+ ['ratio_colon_preserved','The ratio was 3:1 in favour.',1],
 ];
 for(const [id,text,sentences] of englishSentenceCases)assert.equal(core.textStats(text,'en').sentences,sentences,id);
 const entityEncodedQuote='&ldquo;It helps clinicians to have that incredibly difficult conversation, because it&rsquo;s so easy to get it wrong. But getting it right changes lives as it has changed mine. That&rsquo;s what this training does,&rdquo; Hyde explains.';

@@ -20,10 +20,10 @@
     "dictionary_covered_word_types": 4962,
     "dictionary_coverage": 1,
     "heuristic_word_types": 0,
-    "generated_at": "2026-12-16T13:53:48.654Z",
-    "server_sha256": "73cdcd1f0cd50d5750985d60545cb509390c57ce77c83892a79085f8b686a9b5",
-    "core_sha256": "6e2bcac1747e68d1a65844c94f6edf405316e768db8fb91789bbdd5bf5fed171",
-    "processing_sha256": "767df43a58b7ec4da863557d3624392ee9d076b7fdcc243c5e1a596bdf6a827f"
+    "generated_at": "2026-12-16T15:10:07.389Z",
+    "server_sha256": "fcfd1d09fb9584309b9b93db32cbc42beabae84b5936db441f59f7279dd5acd2",
+    "core_sha256": "7847cd6fb59107a0d94d373aee0bab8571f9bb23e2018a0f7e3890df3c81e780",
+    "processing_sha256": "c7ab39f597b11d36a0795fe298ad5e2cd3491f0d6fd45845842e962ecbfba3a0"
   },
   "en": {
     "language": "en",
@@ -46,9 +46,9 @@
     "dictionary_coverage": 0.9958,
     "heuristic_word_types": 21,
     "reference_source": "CMU Pronouncing Dictionary, first listed pronunciation",
-    "generated_at": "2026-12-16T13:54:00.987Z",
-    "server_sha256": "73cdcd1f0cd50d5750985d60545cb509390c57ce77c83892a79085f8b686a9b5",
-    "core_sha256": "6e2bcac1747e68d1a65844c94f6edf405316e768db8fb91789bbdd5bf5fed171",
-    "processing_sha256": "2251fe7f4d420492d7d0e398e729008686e1cf32902ad7f9845e619bb57426d1"
+    "generated_at": "2026-12-16T15:10:07.972Z",
+    "server_sha256": "fcfd1d09fb9584309b9b93db32cbc42beabae84b5936db441f59f7279dd5acd2",
+    "core_sha256": "7847cd6fb59107a0d94d373aee0bab8571f9bb23e2018a0f7e3890df3c81e780",
+    "processing_sha256": "6bb2ab864f354bcc4d38a752038a4b2d3578ce07a6b1000e0eb2519bc73541c9"
   }
 }

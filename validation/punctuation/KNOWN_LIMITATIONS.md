@@ -1,4 +1,20 @@
-# Known boundary limitation
+# Known boundary limitations
+
+## Shared punctuation rule
+
+The Spanish and English segmenters use the same explicit separators: a period,
+semicolon, colon, question mark, exclamation mark, and em dash. An automatic
+rule cannot decide whether one of these signs truly closes a complete unit of
+meaning. For reproducibility, a colon introducing a list and a parenthetical
+aside between em dashes therefore count as separate sentences.
+
+For example, `Please bring these items: the form, an ID card, and proof of
+address.` is counted as two English sentences, and `Trae estos documentos: el
+formulario, el DNI y el justificante.` is counted as two Spanish sentences.
+This is a documented counting convention, not a claim that the list item is an
+independent syntactic sentence.
+
+## English abbreviation context
 
 The English sentence segmenter uses a short, explicit list of common sentence
 starters after selected abbreviations. This keeps the rule inspectable and

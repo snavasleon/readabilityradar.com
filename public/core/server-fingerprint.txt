@@ -29,7 +29,7 @@ const execFileAsync = promisify(execFile);
 const analysisJobs = new Map();
 const hostRequestSchedule = new Map();
 const hostCrawlDelays = new Map();
-const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.10 (+https://readabilityradar.com/; local readability analysis)';
+const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.11 (+https://readabilityradar.com/; local readability analysis)';
 
 // The packaged Windows runtime otherwise uses Node's bundled certificate list
 // alone. Keep those roots and add Windows' trusted roots so a public website
