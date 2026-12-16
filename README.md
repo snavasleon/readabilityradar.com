@@ -43,7 +43,7 @@ A score is a reproducible linguistic indicator, **not** a percentage of reader c
 2. Select **One web page** or **HTML file**, then provide the URL or file.
 3. Select **Analyse now**, review the results, and download a report if useful.
 
-The site checks whether the content is Spanish or English before scoring it. If the page is in another language, or contains a material paragraph whose language cannot be confidently classified, it does not create a misleading Spanish or English score. Isolated interface microcopy of fewer than four words, such as “Read more”, “Share”, or “Compartir”, is ignored for this language decision and does not create a fragment. A Spanish-English page can be analysed only when the selected language clearly predominates; only paragraphs in that language are included.
+The site checks whether the content is Spanish or English before scoring it. A page declared in another language, or detected as French, Portuguese, Catalan or Galician, does not receive a misleading Spanish or English score. Text blocks without enough language evidence are excluded from the score and fragment list; they do not prevent analysis of an otherwise clearly Spanish or English page. A page with no confirmed Spanish or English text remains unscored. Isolated interface microcopy of fewer than four words, such as “Read more”, “Share”, or “Compartir”, is ignored for this language decision and does not create a fragment. A Spanish-English page can be analysed only when the selected language clearly predominates; only paragraphs in that language are included.
 
 ## Use the Windows full-domain edition
 
@@ -84,7 +84,7 @@ The extractor:
 
 - respects paragraph closures browsers infer from malformed HTML;
 - removes navigation, footers, hidden regions, and common cookie/menu containers before scoring;
-- keeps recognised languages separate, declines material unconfirmed content, and ignores isolated microcopy of fewer than four words when deciding the page language;
+- keeps recognised languages separate, excludes unconfirmed text from scoring, and ignores isolated microcopy of fewer than four words when deciding the page language;
 - treats Spanish opening punctuation, times, URLs, decimals, and common abbreviations carefully when counting sentences; and
 - applies the same English threshold in the screen, CSV, and report outputs.
 
