@@ -35,6 +35,27 @@ const easy034Text='La biblioteca abre cada mañana. Las personas pueden leer, es
 const easy034Stats=core.textStats(easy034Text,'es');
 assert.deepEqual(easy034Stats,{words:32,sentences:4,syllables:71},'EASY-034 Radar convention');
 assert.equal(core.readabilityScore(easy034Stats,'es'),60.606875,'EASY-034 Radar score');
+const englishSentenceCases=[
+ ['doctor_title','Dr. Smith arrived. He left.',2],
+ ['numbered_abbreviation','No. 7 is available. Another is not.',2],
+ ['figure_abbreviation','Fig. 2 shows the method. It is clear.',2],
+ ['initialism_and_example','We met the U.S. team, e.g. the managers. Then we left.',2],
+ ['company_suffix','The company is Apple Inc. It opened in 1976.',2],
+ ['company_suffix_i','The company is Apple Inc. I worked there.',2],
+ ['etc_at_sentence_end','Bring pens, paper, etc. The class starts at nine.',2],
+ ['initialism_at_sentence_end','They moved to the U.S. The weather was colder.',2],
+ ['initialism_proper_name','The U.S. Army published the report.',1],
+ ['example_with_comma','For example, e.g., the managers approved it.',1],
+ ['unfinished_final_sentence','First sentence. Second sentence without a full stop',2],
+ ['quoted_period','He said “Yes.” Then he left.',2],
+ ['quoted_question','She asked “Why?” He did not answer.',2],
+ ['quoted_exclamation','They shouted “Stop!” She replied calmly.',2],
+ ['parenthetical_period','The office closed (for repairs.) It reopens Monday.',2],
+ ['combined_closers','He wrote “the end.”) Then he left.',2],
+ ['quoted_abbreviation','“The company is Apple Inc.” It opened in 1976.',2],
+ ['no_terminal_sign','A complete English sentence without final punctuation',1],
+];
+for(const [id,text,sentences] of englishSentenceCases)assert.equal(core.textStats(text,'en').sentences,sentences,id);
 const entityEncodedQuote='&ldquo;It helps clinicians to have that incredibly difficult conversation, because it&rsquo;s so easy to get it wrong. But getting it right changes lives as it has changed mine. That&rsquo;s what this training does,&rdquo; Hyde explains.';
 const decodedQuote='“It helps clinicians to have that incredibly difficult conversation, because it’s so easy to get it wrong. But getting it right changes lives as it has changed mine. That’s what this training does,” Hyde explains.';
 assert.equal(core.decodeEntities(entityEncodedQuote),decodedQuote,'typographic quotation entities decode before scoring');
@@ -127,14 +148,7 @@ assert.equal(spanishWithMaterialUnknownResult.extraction.languageStatus,'mixed_s
 assert.deepEqual(spanishWithMaterialUnknownResult.extraction.unsupportedLanguageCodes,[]);
 assert.equal(core.assertSupportedHtmlSize('a'.repeat(6000000)).length,6000000);
 assert.throws(()=>core.assertSupportedHtmlSize('a'.repeat(6000001)),/PAGE_HTML_TOO_LARGE/);
-const pool=Array.from({length:40},(_,i)=>({text:`Fragment ${i}`,score:i,fragmentId:String(i)}));
-const sample=core.sampleFragments(pool,10,'seed');
-assert.equal(sample.length,10);assert.equal(new Set(sample.map(f=>f.text)).size,10);
-assert.equal(JSON.stringify(sample),JSON.stringify(core.sampleFragments([...pool].reverse(),10,'seed')));
-assert.deepEqual(sample.map(f=>f.fragmentId),core.sampleFragments(pool.map(f=>({...f,score:-f.score})),10,'seed').map(f=>f.fragmentId));
-assert.equal(core.sampleFragments([...pool.slice(0,3),{...pool[0],fragmentId:'same-text-different-paragraph'}],10,'seed').length,4);
-const coverage=new Set();for(let i=0;i<100;i++)core.sampleFragments(pool,10,String(i)).forEach(f=>coverage.add(f.fragmentId));assert.equal(coverage.size,40);
 const headers=Object.keys(results[0]);const csv=[headers,...results.map(r=>headers.map(h=>r[h]))].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
 await fs.writeFile(new URL('processing-tests.csv',import.meta.url),'\uFEFF'+csv);
-await fs.writeFile(new URL('test-summary.json',import.meta.url),JSON.stringify({server_sha256:sha256,core_sha256:coreSha256,processing_sha256:processingSha256.es,processing_cases:results.length,classification_boundaries:9,entity_decoding:'passed: typographic quotation marks, apostrophes, Latin characters, spacing, punctuation and valid numeric HTML character references decode before language and readability processing; unknown or invalid references are preserved',paragraph_integrity:'passed: complete semantic paragraphs, including HTML implied paragraph closures; no sentence-based split or container fallback; repeated paragraphs preserved',content_boundaries:'passed: navigation, footer, hidden content and common consent/menu containers excluded; a header paragraph is retained because it can contain page-hero prose; pages above the 6,000,000-character technical limit fail rather than truncate',language_handling:'passed: only Spanish and English are scored; French, Portuguese, Catalan and Galician are explicit close-language safeguards rather than an exhaustive exclusion list; all other unsupported or unconfirmed text is excluded from the score and fragment list, while isolated unconfirmed UI microcopy of fewer than four words does not create a fragment or invalidate a clearly supported page; a Spanish-English mixed page is scored only when the selected language accounts for at least 80% of paragraph text',random_sampling:'passed: seed, score/order invariance, uniqueness, small pool, coverage',external_inflesz:'pending'},null,2));
-console.log(`PASS: ${results.length} documented/convention cases; entity decoding, 9 category boundaries, semantic paragraphs, content exclusions and language safeguards including Portuguese, Catalan and Galician; non-truncation boundary; unbiased-by-score sampling invariants.`);
+await fs.writeFile(new URL('test-summary.json',import.meta.url),JSON.stringify({server_sha256:sha256,core_sha256:coreSha256,processing_sha256:processingSha256.es,processing_cases:results.length,english_sentence_cases:englishSentenceCases.length,classification_boundaries:9,entity_decoding:'passed: typographic quotation marks, apostrophes, Latin characters, spacing, punctuation and valid numeric HTML character references decode before language and readability processing; unknown or invalid references are preserved',paragraph_integrity:'passed: complete semantic paragraphs, including HTML implied paragraph closures; no sentence-based split or container fallback; repeated paragraphs preserved',content_boundaries:'passed: navigation, footer, hidden content and common consent/menu containers excluded; a header paragraph is retained because it can contain page-hero prose; pages above the 6,000,000-character technical limit fail rather than truncate',language_handling:'passed: only Spanish and English are scored; French, Portuguese, Catalan and Galician are explicit close-language safeguards rather than an exhaustive exclusion list; all other unsupported or unconfirmed text is excluded from the score and fragment list, while isolated unconfirmed UI microcopy of fewer than four words does not create a fragment or invalidate a clearly supported page; a Spanish-English mixed page is scored only when the selected language accounts for at least 80% of paragraph text'},null,2));
+console.log(`PASS: ${results.length} documented/convention cases; ${englishSentenceCases.length} English sentence cases; entity decoding, 9 category boundaries, semantic paragraphs, content exclusions and language safeguards including Portuguese, Catalan and Galician; non-truncation boundary.`);

@@ -1,7 +1,6 @@
 {
-  "server_sha256": "d95f881a9415496160d6c8a67eddf481437e0c799cd52ee51beb986fcbbd4ec2",
+  "server_sha256": "73cdcd1f0cd50d5750985d60545cb509390c57ce77c83892a79085f8b686a9b5",
   "texts": 100,
   "changed_scores": 0,
-  "changed_categories": 0,
-  "external_inflesz": "pending"
+  "changed_categories": 0
 }

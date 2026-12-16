@@ -1,42 +1,54 @@
 # Validation
 
-`validation-results.xlsx` is the combined historical workbook snapshot: green
-tabs are Spanish and blue tabs are English. It is useful for inspection, but
-the current reproducible evidence is in the language-specific `technical`
-folders and their CSV/JSON outputs.
+This folder holds the reproducible evidence for the shared processing core
+used by the public website and the local Windows edition. It does not claim to
+validate every stage of webpage extraction or reader comprehension.
 
-For the scientific overview, open `validation-report.es.pdf` (Spanish) or `validation-report.en.pdf` (English). They describe the same measured evidence and limitations.
+## Start with the current evidence
 
-Both workbooks use the same layout:
+- [`../Web_Readability_Radar_technical_documentation.pdf`](../Web_Readability_Radar_technical_documentation.pdf)
+  explains the method, architecture, limits, and current comparison results.
+- [`spanish/technical/index-comparison/`](spanish/technical/index-comparison/)
+  contains 100 paired Radar and recorded INFLESZ values, including the readable
+  `agreement-summary.csv`.
+- [`english/technical/index-comparison/`](english/technical/index-comparison/)
+  contains 100 paired Radar and recorded Microsoft Word Flesch Reading Ease
+  values.
+- [`technical/`](technical/) contains the regeneration order, automatic checks,
+  fingerprints, and syllable diagnostics.
+- [`punctuation/`](punctuation/) contains a separate 40-text manual comparison
+  corpus. Its external-result fields are blank until a named program and
+  version are used to record them.
 
-- `README` (first worksheet): column definitions, methods, references and reproduction instructions.
-- `Summary`: syllable agreement and external index comparison results.
-- `Syllable Words`: 5,000 tested words with application and reference counts.
-- `Index Texts`: 100 original texts and their recorded results.
+The retired `validation-report.es.pdf`, `validation-report.en.pdf`, and
+`validation-results.xlsx` files are intentionally not retained: they were
+dated snapshots that could conflict with the current CSV/JSON evidence.
 
-Each language folder also contains `easy.html` and `difficult.html` generated
-from its validation corpus. CSV exports and reproduction files are grouped in
-`technical` for specialist use.
+## What is compared
 
-The workbooks are saved snapshots. Technical scripts refresh CSV files and the
-web-report evidence, but do not automatically rebuild the workbooks. The
-current Spanish comparison contains 100 paired INFLESZ values; the English
-comparison contains measured Microsoft Word values. Both comparisons are
-reported with their reference software and calculation fingerprints.
+Each language folder contains `easy.html` and `difficult.html`, generated from
+the corresponding 100-text controlled corpus. Specialist reproduction files,
+CSV outputs, and word-level syllable checks are in `technical/`.
 
-## Important scope limit for the Spanish index comparison
+- **Spanish:** current Radar scores are compared with 100 recorded INFLESZ
+  values.
+- **English:** current Radar scores are compared with recorded Microsoft Word
+  Flesch Reading Ease values. The reported user-facing agreement uses the
+  common bounded 0–100 scale; raw diagnostics remain available in the
+  technical files.
+- **Syllables:** production comparisons use the checked-in Spanish and English
+  dictionaries. `technical/syllable-rules-only.mjs` repeats the same word-list
+  comparison with dictionaries disabled and saves a distinct summary.
+
+## Scope of the Spanish index comparison
 
 The 100 Spanish items are controlled, synthetic texts rather than a probability
 sample of real web pages. They are useful for detecting regressions in the
 implementation, but they do not validate the full website-extraction workflow.
-The current dataset has known limitations: 98 of the 100 texts omit accented
-characters, 60 have fewer than 30 words, and the reference values are mainly at
-the easy and difficult ends of the scale.
+The current dataset has known limits: 98 of the 100 texts omit accented
+characters, 60 have fewer than 30 words, and the middle difficulty bands are
+sparse.
 
 A future replacement corpus should contain licensed, correctly accented real
-web content across the full difficulty range, retain source/provenance metadata,
-and record exact external INFLESZ settings and outputs.
-
-See `technical/README.md` for the reproduction order, the scope of each check,
-and its limits. The supplied reference syllable tables are numerical
-references, not expert-annotated syllable boundaries.
+web content across the full difficulty range, retain source and provenance
+metadata, and record exact external INFLESZ settings and outputs.

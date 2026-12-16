@@ -18,7 +18,6 @@ from reportlab.platypus import (
     KeepTogether,
     ListFlowable,
     ListItem,
-    PageBreak,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -158,6 +157,10 @@ def build(output: Path) -> None:
         "A page score uses eligible visible text in the selected language. Radar first decodes typographic quotation marks and apostrophes, Latin characters, spacing, punctuation, and valid numeric HTML character references; unknown or invalid references are kept unchanged. Radar supports Spanish and English only: text declared in another language, and text for which neither supported language can be confirmed, stays out of the score and fragment list. French, Portuguese, Catalan and Galician are explicitly screened because their proximity to Spanish creates the highest false-positive risk; they are not the only excluded languages. Any other unsupported or unconfirmed language also remains outside the calculation. A paragraph for which the transparent screen has insufficient evidence does not by itself reject a page where Spanish or English is clearly predominant. A page with no confirmed Spanish or English text remains unscored. The compact screen is not a universal language-identification model, so an incorrect HTML lang declaration or unusually similar text can still require human review. If an execution contains only declined pages, the interface shows an availability dialog instead of generating a report; otherwise, a full-domain report records the exclusion transparently. A Spanish-English mixed page can receive a score only when the selected language accounts for at least 80% of paragraph text; when it does, only paragraphs identified as that language are scored. A fragment is one complete eligible HTML paragraph, never a sentence fragment created only to fit a display. HTML-implied paragraph closures, navigation, footers, hidden regions, forms, and common consent/menu containers are handled before scoring. Repeated text within the same URL is not duplicated in the fragment list.",
         styles["Body"],
     ))
+    story.append(paragraph(
+        "English sentence segmentation is explicit. Radar protects documented abbreviations from their following context, recognises periods, question marks and exclamation marks followed by closing quotation marks or brackets, and counts a final segment with words even when it has no terminal sign. Semicolons, colons and dashes are not English sentence boundaries in this release. Spanish segmentation and both readability formulas are unchanged.",
+        styles["Body"],
+    ))
 
     story.extend(heading("3. Current architecture", styles, 1))
     story.append(table([
@@ -191,7 +194,6 @@ def build(output: Path) -> None:
         ["Local concurrency", "One top-level page request at a time; at least 750 ms between requests to the same host, or a longer declared Crawl-delay when it fits the run's remaining time budget. Large complete-domain audits can take minutes or hours."],
         ["robots.txt", "Adjacent User-agent lines are treated as one group; Allow/Disallow specificity, * and $ patterns are applied. A 5xx, timeout or other retrieval failure pauses crawling for that host; a 4xx follows RFC 9309's permissive unavailable-policy behaviour."],
     ], [4.4 * cm, 11.5 * cm], styles))
-    story.append(PageBreak())
     story.append(paragraph(
         "The public web edition intentionally avoids a paid server and does not crawl whole sites. The locally opened Windows edition supports sitemaps, internal links and optional rendering of JavaScript-only content. The public page uses a user-initiated handoff to open that edition before a complete-domain crawl starts.", styles["Body"]))
     story.extend(heading("5. Privacy and security", styles, 1))
@@ -217,6 +219,8 @@ def build(output: Path) -> None:
         ["Spanish paired comparison", f"{SPANISH['texts_compared']} controlled synthetic texts; mean absolute difference {SPANISH['mean_absolute_difference']:.2f}; Lin concordance {SPANISH['lins_concordance_correlation']:.3f}", "Radar versus recorded INFLESZ values; not representative webpage validation"],
         ["English bounded comparison", f"{english_all['texts_compared']} texts; bounded mean absolute difference {english_all['bounded_mean_absolute_difference']:.2f}; bounded Lin concordance {english_all['bounded_lins_concordance_correlation']:.3f}", "Radar versus Microsoft Word Flesch values on the common 0-100 scale"],
         ["Edition parity", "Spanish and English corpora, public demo pages, synthetic URL/decimal/hiatus, implied-paragraph, interface-exclusion and mixed-language cases", "Local and browser core must return identical processing results"],
+        ["Rules-only syllable diagnostic", "5,000 reference word types per language with both production dictionaries disabled", "Separates the fallback rules from normal dictionary-backed production results"],
+        ["Punctuation corpus", "20 Spanish and 20 English controlled snippets", "Manual external comparison sheet; external values remain blank until recorded with a named program and version"],
         ["robots.txt policy", "Groups, wildcard/end-anchor rules, specificity, Crawl-delay, 4xx and 5xx/network behaviour", "Prevents a full-domain audit from bypassing a host's policy or continuing after an unsafe policy retrieval failure"],
         ["Local handoff security", "Local server integration check", "Confirms no static Turnstile in the local page, a compatible user-initiated loopback preflight, direct-local handoff for complete domains, and rejection of public-web access to private destinations"],
     ], [4.2 * cm, 6.2 * cm, 5.5 * cm], styles))
@@ -232,6 +236,8 @@ def build(output: Path) -> None:
         bullet("The web edition uses the HTML returned by the selected page. Complete-domain work is handed to the directly opened Windows edition before it starts. If meaningful text appears only after JavaScript execution, use optional browser rendering in that local edition.", styles),
         bullet("Any paragraph without enough language evidence is excluded from the score and does not create a fragment. It does not invalidate an otherwise clearly Spanish or English page. A declared unsupported language, or a detected French, Portuguese, Catalan or Galician paragraph, prevents a page-level score.", styles),
         bullet("Spanish sentence segmentation protects opening punctuation, time expressions, URLs, decimal values and documented common abbreviations before identifying sentence boundaries. These are explicit implementation conventions; changes require an author decision and a new validation run.", styles),
+        bullet("English sentence segmentation handles documented abbreviations in context, closing quotation marks and brackets after terminal punctuation, and a final unpunctuated segment. Its short starter-word list intentionally has a known limitation: a capitalized word outside that list after an initialism can remain merged. The exact example and rationale are recorded in validation/punctuation/KNOWN_LIMITATIONS.md.", styles),
+        bullet("The rules-only syllable diagnostic is supplementary. Production calculations use the versioned Spanish and English dictionaries, while the diagnostic records how the fallback rules behave without them.", styles),
         bullet("Consent/menu exclusion uses semantic markup, visibility attributes and common container markers. It reduces boilerplate but is not a universal advertisement or cookie-banner detector; every report retains its exact extracted fragments for review.", styles),
         bullet("External pages may fail because of network errors, access restrictions, non-HTML content, a robots rule or unsafe robots retrieval in a full-domain crawl, language mismatch, or the technical size and time limits. The report records these outcomes rather than treating them as analyzed pages.", styles),
     ], bulletType="bullet", leftIndent=14, bulletFontName="Helvetica", bulletFontSize=8))
@@ -239,7 +245,6 @@ def build(output: Path) -> None:
     story.extend(heading("8. Release and archive practice", styles, 1))
     story.append(paragraph(f"The repository identifies release v{VERSION} in <font name='Courier'>.zenodo.json</font>. Project owners may enable a Zenodo archive for a published Git tag if they later want a DOI; that archive cannot be created from source code alone.", styles["Body"]))
 
-    story.append(PageBreak())
     story.extend(heading("References", styles, 1))
     for reference in [
         "Flesch, R. (1948). A new readability yardstick. <i>Journal of Applied Psychology, 32</i>(3), 221-233.",

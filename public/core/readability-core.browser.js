@@ -289,6 +289,62 @@ export function createReadabilityCore({
     return String(text).match(/(?:[A-Za-z](?:\.[A-Za-z])+(?:\.)?|[A-Za-z]+(?:['’\-][A-Za-z]+)*|\d+(?:[.,]\d+)*)/g) ?? [];
   }
 
+  function englishAbbreviationContext(text, index) {
+    let cursor = index + 1;
+    // A closing quotation mark or parenthesis belongs to the preceding
+    // abbreviation. Ignore it before deciding from the following word whether
+    // the period can close a sentence.
+    while (/["'’”»\]\)}]/u.test(text[cursor] ?? '')) cursor += 1;
+    const commaFollows = text[cursor] === ',';
+    if (commaFollows) cursor += 1;
+    while (/\s/u.test(text[cursor] ?? '')) cursor += 1;
+    const wordMatch = String(text).slice(cursor).match(/^[A-Za-z]+/u);
+    const numberMatch = String(text).slice(cursor).match(/^\d/u);
+    return {
+      commaFollows,
+      nextWord: wordMatch?.[0] ?? '',
+      nextStartsLowercase: Boolean(wordMatch && /^[a-z]/u.test(wordMatch[0])),
+      nextStartsNumber: Boolean(numberMatch),
+    };
+  }
+
+  function isProtectedEnglishAbbreviationPeriod(text, index) {
+    const token = String(text).slice(0, index).match(/[A-Za-z.]+$/u)?.[0]?.toLowerCase() ?? '';
+    const context = englishAbbreviationContext(text, index);
+    if (!context.nextWord && !context.nextStartsNumber && !context.commaFollows) return false;
+    if (['mr', 'mrs', 'ms', 'dr', 'prof', 'st'].includes(token)) return Boolean(context.nextWord);
+    if (['no', 'fig'].includes(token)) return context.nextStartsNumber;
+    if (!['e.g', 'i.e', 'etc', 'vs', 'inc', 'ltd', 'jr', 'u.s', 'u.k'].includes(token)) return false;
+    if (context.commaFollows || context.nextStartsLowercase || context.nextStartsNumber) return true;
+    const sentenceStarters = new Set(['the', 'this', 'that', 'these', 'it', 'i', 'we', 'they', 'he', 'she', 'there', 'in', 'on', 'at', 'a', 'an']);
+    return !sentenceStarters.has(context.nextWord.toLowerCase());
+  }
+
+  function englishSentenceSegments(text) {
+    const source = String(text ?? '');
+    const segments = [];
+    let start = 0;
+    for (let index = 0; index < source.length; index += 1) {
+      const character = source[index];
+      if (!'.?!'.includes(character)) continue;
+      if (character === '.' && isProtectedEnglishAbbreviationPeriod(source, index)) continue;
+      let end = index + 1;
+      while (source[end] && '.?!'.includes(source[end])) end += 1;
+      while (/["'’”»\]\)}]/u.test(source[end] ?? '')) end += 1;
+      if (end < source.length && !/\s/u.test(source[end])) {
+        index = end - 1;
+        continue;
+      }
+      const segment = source.slice(start, end);
+      if (englishTokens(segment).length > 0) segments.push(segment);
+      start = end;
+      index = end - 1;
+    }
+    const trailing = source.slice(start);
+    if (englishTokens(trailing).length > 0) segments.push(trailing);
+    return segments;
+  }
+
   function textStats(text, language) {
     if (language !== 'en') {
       const tokens = spanishTokens(text);
@@ -296,7 +352,7 @@ export function createReadabilityCore({
       return { words: tokens.length, sentences, syllables: tokens.reduce((sum, token) => sum + token.syllables, 0) };
     }
     const words = englishTokens(text);
-    const sentences = Math.max(1, (String(text).match(/[.!?]+(\s|$)/g) ?? []).length);
+    const sentences = words.length ? Math.max(1, englishSentenceSegments(text).length) : 1;
     const syllables = words.reduce((sum, word) => sum + countEnglishSyllables(word), 0);
     return { words: words.length, sentences, syllables: Math.max(syllables, words.length) };
   }
@@ -653,24 +709,6 @@ export function createReadabilityCore({
     return Math.round(value * 10) / 10;
   }
 
-  function sampleFragments(fragments, limit, seed = '') {
-    const unique = [];
-    const seen = new Set();
-    for (const fragment of fragments) {
-      const key = fragment.fragmentId ?? `${fragment.pageUrl ?? ''}\n${fragment.sourceIndex ?? ''}\n${fragment.text ?? ''}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        unique.push(fragment);
-      }
-    }
-    const hash = value => {
-      let result = 2166136261;
-      for (const character of String(value)) result = Math.imul(result ^ character.codePointAt(0), 16777619);
-      return result >>> 0;
-    };
-    return unique.sort((left, right) => hash(`${seed}:${left.fragmentId ?? left.text}`).toString(16).localeCompare(hash(`${seed}:${right.fragmentId ?? right.text}`).toString(16))).slice(0, limit);
-  }
-
   return Object.freeze({
     assertSupportedHtmlSize,
     canonicalUrl,
@@ -700,6 +738,5 @@ export function createReadabilityCore({
     buildFragmentId,
     analyzeHtmlContent,
     round1,
-    sampleFragments,
   });
 }

@@ -7,10 +7,14 @@ validation of the underlying readability formula.
 ## What each check establishes
 
 - `test-processing.mjs` checks documented Spanish tokenisation, sentence and
-  syllable conventions, category boundaries, HTML-implied paragraph closures,
-  common consent/menu exclusions, mixed-language and unsupported-language
-  safeguards, short unconfirmed interface microcopy, the HTML size boundary,
-  and score-independent fragment sampling.
+  syllable conventions, English sentence boundaries and contextual
+  abbreviations, category boundaries, HTML-implied paragraph closures, common
+  consent/menu exclusions, mixed-language and unsupported-language safeguards,
+  short unconfirmed interface microcopy, and the HTML size boundary.
+- `syllable-rules-only.mjs` repeats the word-list syllable comparison with both
+  syllable dictionaries disabled. Its separate
+  `syllable-rules-only-summary.csv` distinguishes type agreement from
+  frequency-weighted agreement and does not overwrite the production evidence.
 - `test-edition-parity.mjs` compares the local and browser-safe core on Spanish
   and English easy/difficult corpora, the public demo pages, and synthetic
   decimal, URL, navigation/footer and hiatus cases. It also checks that the
@@ -47,6 +51,9 @@ validation of the underlying readability formula.
   `../../public/syllable-validation.json` are the versioned report snapshots.
   They are valid only when their `processing_sha256` matches the shared core
   and language dictionary in the edition that produced the report.
+- `../punctuation/` contains 20 Spanish and 20 English controlled snippets and
+  an empty external-results template for manual Word/INFLESZ comparison. It
+  records no invented external values.
 
 The Spanish index-comparison material is a controlled synthetic corpus, not a
 representative collection of real webpages. Its 100 records contain 98 texts
@@ -62,6 +69,7 @@ a syllable dictionary, or `server.mjs`:
 
 ```text
 node validation/technical/test-processing.mjs
+node validation/technical/syllable-rules-only.mjs
 node validation/spanish/technical/index-comparison/calculate-radar.mjs
 node validation/spanish/technical/syllables/rerun-syllables.mjs
 node validation/english/technical/index-comparison/calculate-radar.mjs
@@ -83,6 +91,20 @@ The tokenisation conventions for opening punctuation, time expressions with a
 colon, URLs, decimal values and documented common abbreviations are explicit
 implementation decisions. Changing them requires an author decision and a
 fresh validation run before new evidence can be attributed to the project.
+
+For English, Radar checks a closing quote, apostrophe, parenthesis, bracket or
+brace after `.`, `?` or `!` before deciding whether the mark closes a sentence.
+It protects `Mr.`, `Mrs.`, `Ms.`, `Dr.`, `Prof.` and `St.` before a following
+word; protects `No.` and `Fig.` before a number; and resolves `e.g.`, `i.e.`,
+`etc.`, `vs.`, `Inc.`, `Ltd.`, `Jr.`, `U.S.` and `U.K.` from the next token.
+Those latter abbreviations stay within a sentence before lowercase text, a
+comma or a number, and close it only before this short documented set of
+sentence starters: `The`, `This`, `That`, `These`, `It`, `I`, `We`, `They`,
+`He`, `She`, `There`, `In`, `On`, `At`, `A`, `An`. Any remaining final segment
+with words counts as one sentence even without terminal punctuation. The
+separate punctuation corpus records cases for manual comparison. A documented
+edge case outside the ordinary regression suite is kept in
+`../punctuation/KNOWN_LIMITATIONS.md`.
 
 Pages with a declared unsupported language do not receive a score, and the
 screen scores only paragraphs confirmed as Spanish or English. French,

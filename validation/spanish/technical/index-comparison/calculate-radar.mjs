@@ -109,8 +109,16 @@ const summary = {
   core_sha256: coreSha256,
   processing_sha256: processingSha256.es,
 };
-const agreementHeaders = Object.keys(summary);
-await fs.writeFile(new URL('agreement-summary.csv', base), `\uFEFF${[agreementHeaders, agreementHeaders.map(header => summary[header])].map(row => row.map(quote).join(',')).join('\r\n')}\r\n`);
+// Keep the public JSON structured for the interface, but serialize nested
+// mismatch records explicitly for the one-row CSV. String coercion would turn
+// them into the unhelpful "[object Object]".
+const csvSummary = {
+  ...summary,
+  category_mismatches: summary.category_mismatches.map(({ text_id, radar_score, inflesz_score }) => `${text_id} Radar ${radar_score}, INFLESZ ${inflesz_score}`).join(' | '),
+  external_unavailable: summary.external_unavailable.join(' | '),
+};
+const agreementHeaders = Object.keys(csvSummary);
+await fs.writeFile(new URL('agreement-summary.csv', base), `\uFEFF${[agreementHeaders, agreementHeaders.map(header => csvSummary[header])].map(row => row.map(quote).join(',')).join('\r\n')}\r\n`);
 
 let snapshot = {};
 try { snapshot = JSON.parse(await fs.readFile(publicSnapshot, 'utf8')); } catch (error) { if (error.code !== 'ENOENT') throw error; }

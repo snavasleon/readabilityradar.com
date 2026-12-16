@@ -14,5 +14,5 @@ with csv_path.open('w',encoding='utf-8-sig',newline='') as f:
     for row in calculated['records']: writer.writerow({key:row[key] for key in headers})
 with (root/'spanish-processing-changes.csv').open('w',encoding='utf-8-sig',newline='') as f:
     writer=csv.DictWriter(f,fieldnames=list(changes[0]),quoting=csv.QUOTE_ALL);writer.writeheader();writer.writerows(changes)
-(root/'spanish-processing-version.json').write_text(json.dumps({'server_sha256':calculated['server_sha256'],'texts':len(rows),'changed_scores':sum(abs(r['score_change'])>1e-10 for r in changes),'changed_categories':sum(r['category_changed'] for r in changes),'external_inflesz':'pending'},indent=2),encoding='utf-8')
+(root/'spanish-processing-version.json').write_text(json.dumps({'server_sha256':calculated['server_sha256'],'texts':len(rows),'changed_scores':sum(abs(r['score_change'])>1e-10 for r in changes),'changed_categories':sum(r['category_changed'] for r in changes)},indent=2),encoding='utf-8')
 print('Spanish texts recalculated:',len(rows),'changed scores:',sum(abs(r['score_change'])>1e-10 for r in changes))

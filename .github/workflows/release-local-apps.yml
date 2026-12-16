@@ -75,6 +75,9 @@ jobs:
             warning because the application is not code-signed. Download only
             from this release and use `SHA256SUMS.txt` if you need to verify
             the file.
+
+            See `CHANGELOG.md` in the matching source tag for version-specific
+            changes and regenerated validation evidence.
           files: |
             dist/Web-Readability-Radar.exe
             dist/SHA256SUMS.txt

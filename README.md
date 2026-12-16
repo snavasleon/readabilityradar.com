@@ -4,6 +4,8 @@
 
 [Open the web tool](https://readabilityradar.com) · [Download the Windows full-domain edition](https://github.com/snavasleon/readabilityradar.com/releases/latest/download/Web-Readability-Radar.exe) · [Read the technical documentation](Web_Readability_Radar_technical_documentation.pdf)
 
+Current changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+
 ## Transparency statement
 
 This repository was developed with substantial assistance from **OpenAI Codex (GPT-5)**. Codex authored or revised the source code, interface, tests, deployment configuration, and documentation in response to the project requirements and feedback supplied by the named authors.
@@ -87,6 +89,7 @@ The extractor:
 - removes navigation, footers, hidden regions, and common cookie/menu containers before scoring;
 - keeps recognised languages separate, excludes unconfirmed text from scoring, and ignores isolated microcopy of fewer than four words when deciding the page language;
 - treats Spanish opening punctuation, times, URLs, decimals, and common abbreviations carefully when counting sentences; and
+- treats English periods, question marks, and exclamation marks as sentence boundaries after closing quotation marks or brackets, handles documented abbreviations from their following context, and counts a final unpunctuated text segment as a sentence; and
 - applies the same English threshold in the screen, CSV, and report outputs.
 
 For the full technical method, validation material, limitations, and sources, read [Web_Readability_Radar_technical_documentation.pdf](Web_Readability_Radar_technical_documentation.pdf) and the [validation guide](validation/README.md).

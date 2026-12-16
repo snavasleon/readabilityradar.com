@@ -1,13 +1,12 @@
 {
-  "server_sha256": "437b922760b1d4287ffcf67700708fb8088a69374c23bb9b88b24077846a0310",
-  "core_sha256": "ab6eef5fc3c252d5d897565a06d344e0194e2a0627e3220d7593ccd636ed403f",
-  "processing_sha256": "f9b299259435df005f725e8695bb9f47961fe6cfd761349afe777949475aae24",
+  "server_sha256": "73cdcd1f0cd50d5750985d60545cb509390c57ce77c83892a79085f8b686a9b5",
+  "core_sha256": "6e2bcac1747e68d1a65844c94f6edf405316e768db8fb91789bbdd5bf5fed171",
+  "processing_sha256": "767df43a58b7ec4da863557d3624392ee9d076b7fdcc243c5e1a596bdf6a827f",
   "processing_cases": 21,
+  "english_sentence_cases": 18,
   "classification_boundaries": 9,
   "entity_decoding": "passed: typographic quotation marks, apostrophes, Latin characters, spacing, punctuation and valid numeric HTML character references decode before language and readability processing; unknown or invalid references are preserved",
   "paragraph_integrity": "passed: complete semantic paragraphs, including HTML implied paragraph closures; no sentence-based split or container fallback; repeated paragraphs preserved",
   "content_boundaries": "passed: navigation, footer, hidden content and common consent/menu containers excluded; a header paragraph is retained because it can contain page-hero prose; pages above the 6,000,000-character technical limit fail rather than truncate",
-  "language_handling": "passed: only Spanish and English are scored; French, Portuguese, Catalan and Galician are explicit close-language safeguards rather than an exhaustive exclusion list; all other unsupported or unconfirmed text is excluded from the score and fragment list, while isolated unconfirmed UI microcopy of fewer than four words does not create a fragment or invalidate a clearly supported page; a Spanish-English mixed page is scored only when the selected language accounts for at least 80% of paragraph text",
-  "random_sampling": "passed: seed, score/order invariance, uniqueness, small pool, coverage",
-  "external_inflesz": "pending"
+  "language_handling": "passed: only Spanish and English are scored; French, Portuguese, Catalan and Galician are explicit close-language safeguards rather than an exhaustive exclusion list; all other unsupported or unconfirmed text is excluded from the score and fragment list, while isolated unconfirmed UI microcopy of fewer than four words does not create a fragment or invalidate a clearly supported page; a Spanish-English mixed page is scored only when the selected language accounts for at least 80% of paragraph text"
 }

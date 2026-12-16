@@ -19,7 +19,7 @@ const [local, englishDictionarySource, spanishDictionarySource, onlineSource, sp
   fs.readFile(new URL('public/demo/en.html', root), 'utf8'),
 ]);
 
-assert.match(onlineSource, /from '\.\/core\/readability-core\.browser\.js'/);
+assert.match(onlineSource, /from '\.\/core\/readability-core\.browser\.js\?v=release-1\.1\.10'/);
 assert.doesNotMatch(onlineSource, /DOMParser|function\s+(?:textStats|spanishSyllables|englishSyllables|readabilityScore)\b/);
 
 const browserCore = createReadabilityCore({
