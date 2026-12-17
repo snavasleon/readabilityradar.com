@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.13 — 17 December 2026
+
+### Windows certificate compatibility
+
+- Corrected a packaged-Windows issue that could make the local complete-domain
+  edition treat a public site as unreachable even though its HTTPS certificate
+  was trusted by Windows. This could leave a complete-domain review with zero
+  selected pages.
+- The local engine now retains Node's bundled certificate authorities, uses
+  Node's system list when available, and reads the trusted Current User and
+  Local Machine Windows root stores as an in-memory fallback. It does not
+  export or transmit certificates, and TLS verification remains enabled.
+- Added a regression guard that verifies the Windows root-store fallback is
+  present and that the engine never disables certificate verification.
+
 ## 1.1.12 — 16 December 2026
 
 ### Clearer results and reports

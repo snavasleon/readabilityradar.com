@@ -6,6 +6,7 @@ import { analyzeOnline } from '../../public/online-analyzer.js';
 import { loadCore } from './load-core.mjs';
 
 const root = new URL('../../', import.meta.url);
+const packageMetadata = JSON.parse(await fs.readFile(new URL('package.json', root), 'utf8'));
 const [local, englishDictionarySource, spanishDictionarySource, onlineSource, spanishEasy, spanishDifficult, englishEasy, englishDifficult, spanishDemo, englishDemo] = await Promise.all([
   loadCore(),
   fs.readFile(new URL('resources/cmudict-syllables.json', root), 'utf8'),
@@ -19,7 +20,10 @@ const [local, englishDictionarySource, spanishDictionarySource, onlineSource, sp
   fs.readFile(new URL('public/demo/en.html', root), 'utf8'),
 ]);
 
-assert.match(onlineSource, /from '\.\/core\/readability-core\.browser\.js\?v=release-1\.1\.12'/);
+assert.ok(
+  onlineSource.includes(`from './core/readability-core.browser.js?v=release-${packageMetadata.version}'`),
+  'the online runner must cache-bust its canonical core with the current release version',
+);
 assert.doesNotMatch(onlineSource, /DOMParser|function\s+(?:textStats|spanishSyllables|englishSyllables|readabilityScore)\b/);
 
 const browserCore = createReadabilityCore({

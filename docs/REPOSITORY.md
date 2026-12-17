@@ -25,6 +25,7 @@ The codebase, interface, tests, deployment configuration, and documentation were
 - A push to `main` updates source code in GitHub; it does **not** deploy the production website automatically. Production deployment is described in [DEPLOYMENT.md](DEPLOYMENT.md).
 - A version tag (`v*`) triggers the GitHub Actions workflow that builds and publishes the Windows download.
 - The Windows application is not code-signed. SmartScreen or organization policy may block it; the repository does not ask users to disable those protections. Each release includes `SHA256SUMS.txt` for technical verification.
+- The Windows local engine uses Node's bundled certificate authorities plus the trusted Windows root stores when a packaged Node runtime does not expose a complete system trust list. TLS verification remains enabled; roots are read only in memory and are never exported or transmitted.
 
 ## Common paths
 

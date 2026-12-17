@@ -29,30 +29,63 @@ const execFileAsync = promisify(execFile);
 const analysisJobs = new Map();
 const hostRequestSchedule = new Map();
 const hostCrawlDelays = new Map();
-const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.12 (+https://readabilityradar.com/; local readability analysis)';
+const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.13 (+https://readabilityradar.com/; local readability analysis)';
 
 // The packaged Windows runtime otherwise uses Node's bundled certificate list
 // alone. Keep those roots and add Windows' trusted roots so a public website
 // accepted by the operating system is not incorrectly reported as an
-// unreachable robots.txt endpoint. The list is also passed explicitly to the
-// pinned HTTPS requester below: some packaged Node runtimes initialise fetch
-// before their global certificate configuration takes effect. TLS verification
-// remains fully enabled in both cases.
+// unreachable robots.txt endpoint. Some pkg-built Node runtimes expose an
+// incomplete `system` list even though Windows itself trusts the chain. On
+// Windows, read the current-user and machine Root stores as an additional
+// in-memory fallback. Nothing is written, exported, or sent anywhere. The
+// list is also passed explicitly to the pinned HTTPS requester below: some
+// packaged runtimes initialise fetch before global CA configuration takes
+// effect. TLS verification remains fully enabled in every case.
 const trustedCertificateAuthorities = configureTrustedCertificates();
 
 function configureTrustedCertificates() {
+  const certificateAuthorities = [];
   try {
-    const system = getCACertificates('system');
-    if (!system.length) return;
-    const bundled = getCACertificates('bundled');
-    const trusted = [...new Set([...bundled, ...system])];
-    setDefaultCACertificates(trusted);
-    return trusted;
+    certificateAuthorities.push(...getCACertificates('bundled'));
   } catch {
-    // Older Node runtimes may not expose system certificates. Their normal
-    // bundled verification remains in place rather than disabling TLS checks.
+    // Keep trying the Windows certificate store below.
   }
-  return null;
+  try {
+    certificateAuthorities.push(...getCACertificates('system'));
+  } catch {
+    // Some packaged Node runtimes do not expose system roots here.
+  }
+  certificateAuthorities.push(...windowsRootCertificates());
+  const trusted = [...new Set(certificateAuthorities)];
+  if (!trusted.length) return null;
+  try {
+    setDefaultCACertificates(trusted);
+  } catch {
+    // The pinned requester still receives the collected CAs directly.
+  }
+  return trusted;
+}
+
+function windowsRootCertificates() {
+  if (process.platform !== 'win32') return [];
+  try {
+    const command = [
+      '$ErrorActionPreference = "SilentlyContinue"',
+      'Get-ChildItem -Path Cert:\\CurrentUser\\Root,Cert:\\LocalMachine\\Root',
+      'ForEach-Object { [Convert]::ToBase64String($_.RawData) }',
+    ].join('; ');
+    const output = execFileSync('powershell.exe', [
+      '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command,
+    ], { encoding: 'utf8', windowsHide: true, timeout: 8000, stdio: ['ignore', 'pipe', 'ignore'] });
+    return [...new Set(output.split(/\r?\n/u)
+      .map(value => value.trim())
+      .filter(value => /^[A-Za-z0-9+/]+={0,2}$/u.test(value) && value.length > 100)
+      .map(value => `-----BEGIN CERTIFICATE-----\n${value.match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----`))];
+  } catch {
+    // Windows certificate access is an enhancement. Node's bundled roots stay
+    // in place, and TLS verification is never weakened if it is unavailable.
+    return [];
+  }
 }
 const REMOTE_BRIDGE_ORIGINS = new Set([
   'https://readabilityradar.com',
@@ -226,7 +259,10 @@ function listen(port, fallbackPorts = []) {
     console.log('');
     // Packaged desktop apps should open the local edition automatically. The
     // source launcher retains the explicit --open switch for development.
-    if (process.argv.includes('--open') || process.pkg) {
+    // `--no-open` is used by the release smoke test and by support staff. It
+    // does not change the normal packaged-app behaviour, which still opens a
+    // browser automatically for ordinary users.
+    if ((process.argv.includes('--open') || process.pkg) && !process.argv.includes('--no-open')) {
       openBrowser(localUrl);
     }
   });

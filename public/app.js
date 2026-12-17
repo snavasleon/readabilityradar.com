@@ -1,5 +1,5 @@
-import { analyzeOnline } from './online-analyzer.js?v=release-1.1.12';
-import { processingFingerprintMaterial } from './core/readability-core.browser.js?v=release-1.1.12';
+import { analyzeOnline } from './online-analyzer.js?v=release-1.1.13';
+import { processingFingerprintMaterial } from './core/readability-core.browser.js?v=release-1.1.13';
 
 const STRINGS = {
   es: {

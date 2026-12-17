@@ -16,7 +16,11 @@ assert.match(serverSource, /!requestPolicy\.publicBridge && \(exactPageMode \|\|
 assert.match(serverSource, /static_public_bridge/u);
 assert.match(serverSource, /open the local edition directly to render JavaScript-only content/u);
 assert.match(serverSource, /getCACertificates\('system'\)/u, 'the Windows local edition must incorporate trusted system certificates');
-assert.match(serverSource, /const trusted = \[\.\.\.new Set\(\[\.\.\.bundled, \.\.\.system\]\)\];/u, 'system certificates must supplement, not replace, bundled Node certificates');
+assert.match(serverSource, /certificateAuthorities\.push\(\.\.\.getCACertificates\('bundled'\)\)/u, 'bundled Node certificates must remain in the trust set');
+assert.match(serverSource, /certificateAuthorities\.push\(\.\.\.getCACertificates\('system'\)\)/u, 'system certificates must supplement, not replace, bundled Node certificates');
+assert.match(serverSource, /windowsRootCertificates\(\)/u, 'the packaged Windows edition must fall back to Windows root certificates when Node cannot expose the full system store');
+assert.match(serverSource, /Cert:\\\\CurrentUser\\\\Root,Cert:\\\\LocalMachine\\\\Root/u, 'the fallback must only read trusted Windows root stores');
+assert.doesNotMatch(serverSource, /rejectUnauthorized\s*:\s*false/u, 'the certificate fallback must never disable TLS verification');
 assert.match(serverSource, /setDefaultCACertificates\(trusted\)/u, 'the merged certificate authorities must become the runtime default');
 assert.match(serverSource, /fetchSystemTrustedText\(/u, 'local crawling must explicitly use the system-trusted HTTPS requester when available');
 assert.match(serverSource, /ca: trustedCertificateAuthorities/u, 'the pinned HTTPS requester must receive the trusted certificate authorities explicitly');
