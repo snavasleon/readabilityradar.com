@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.16 — 18 December 2026
+
+### High-coverage complete-domain discovery
+
+- Restored the original permissive local discovery behavior when `robots.txt`
+  is unavailable because of a server error, timeout, or network failure.
+  Explicit Allow/Disallow rules from a successfully retrieved policy remain
+  binding.
+- Restored up to eight parallel local page requests and removed the additional
+  750 ms host interval. A declared `Crawl-delay` remains in effect.
+- Added automated checks for the explicit local fallback, while retaining the
+  RFC-oriented default policy as a separately tested function.
+
 ## 1.1.15 — 17 December 2026
 
 ### Clear candidate estimates

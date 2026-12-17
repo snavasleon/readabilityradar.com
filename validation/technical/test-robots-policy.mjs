@@ -35,5 +35,7 @@ assert.deepEqual(specificity.sitemapUrls, ['https://example.test/sitemap.xml']);
 assert.equal(robotsFailurePolicy(new Error('HTTP 404')).isAllowed(new URL('https://example.test/')), true, '4xx robots retrieval can proceed under RFC 9309');
 assert.equal(robotsFailurePolicy(new Error('HTTP 503')).isAllowed(new URL('https://example.test/')), false, '5xx robots retrieval must pause crawling');
 assert.equal(robotsFailurePolicy(new Error('FETCH_TIMEOUT')).isAllowed(new URL('https://example.test/')), false, 'a network failure must pause crawling');
+assert.equal(robotsFailurePolicy(new Error('HTTP 503'), { permitWhenUnreachable: true }).isAllowed(new URL('https://example.test/')), true, 'the local high-coverage mode can continue when robots retrieval fails');
+assert.equal(robotsFailurePolicy(new Error('FETCH_TIMEOUT'), { permitWhenUnreachable: true }).status, 'unreachable_permitted');
 
-console.log('PASS: robots groups, wildcard/end-anchor rules, specificity, crawl delay and conservative retrieval failures.');
+console.log('PASS: robots groups, wildcard/end-anchor rules, specificity, crawl delay, RFC failure policy, and the explicit local permissive fallback.');

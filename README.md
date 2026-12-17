@@ -102,7 +102,7 @@ The Spanish index-comparison corpus contains 100 controlled, synthetic texts. It
 
 ## Responsible crawling in the Windows edition
 
-The complete-domain crawler follows the applicable `robots.txt` policy, including grouped `User-agent` lines, wildcards, and end anchors. If a policy cannot be safely retrieved because of a server error or timeout, it pauses that host rather than assuming permission. It sends one top-level request at a time and waits at least 750 ms between requests to a host, or a longer applicable `Crawl-delay` when that fits the remaining run budget.
+The complete-domain crawler follows every applicable `robots.txt` policy it can retrieve, including grouped `User-agent` lines, wildcards, and end anchors. To preserve broad local discovery, it continues with standard sitemap locations and internal links if `robots.txt` is unavailable because of a server error or timeout; this fallback never overrides an explicit rule from a valid policy. It processes up to eight pages in parallel. A declared `Crawl-delay` still takes precedence for that host.
 
 This does not make the software a substitute for website-owner permission, legal review, or responsible research practice.
 

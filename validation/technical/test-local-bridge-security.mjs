@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { createServer } from 'node:http';
 import net from 'node:net';
 import { createHash } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -29,6 +30,9 @@ assert.match(serverSource, /setDefaultCACertificates\(trusted\)/u, 'the merged c
 assert.match(serverSource, /fetchSystemTrustedText\(/u, 'local crawling must explicitly use the system-trusted HTTPS requester when available');
 assert.match(serverSource, /ca: trustedCertificateAuthorities/u, 'the pinned HTTPS requester must receive the trusted certificate authorities explicitly');
 assert.match(serverSource, /options\?\.all[\s\S]*\[\{ address, family \}\]/u, 'the pinned DNS lookup must return the array shape Node requests for automatic family selection');
+assert.match(serverSource, /robotsFailurePolicy\(error, LOCAL_PERMISSIVE_ROBOTS_FALLBACK\)/u, 'the local complete-domain engine must retain its documented permissive robots fallback');
+assert.match(serverSource, /maxAnalysisConcurrency: 8/u, 'the local complete-domain engine must retain high-coverage parallel processing');
+assert.match(serverSource, /minHostRequestIntervalMs: 0/u, 'the local complete-domain engine must not impose an extra interval beyond a declared Crawl-delay');
 assert.match(publicAppSource, /window\.location\.assign\(base\)/u, 'the public page must hand complete-domain work to the local edition');
 assert.match(publicAppSource, /checkLocalEngine\.addEventListener\('click', \(\) => void openLocalEdition\(\)\)/u);
 assert.doesNotMatch(publicAppSource, /watchForLocalEngine|localEngineWatcher|localEngineChecking/u, 'the public page must not probe loopback automatically before a user action');
@@ -65,6 +69,7 @@ const child = spawn(process.execPath, ['server.mjs', '--port', String(port)], {
 });
 let stderr = '';
 child.stderr.on('data', chunk => { stderr += chunk; });
+let unavailableRobotsFixture;
 
 try {
   await waitForServer(child, port);
@@ -204,8 +209,52 @@ try {
   assert.equal(frenchResult.pages[0].exclusionCategory, 'language');
   assert.equal(frenchResult.pages[0].extraction.detectedPageLanguage, 'fr');
   assert.equal(frenchResult.summary.analyzed, 0);
-  console.log('PASS: local edition avoids Turnstile, serves shared demos and the shared module, keeps exact pages outside the legacy multi-page deadline, blocks public-web requests to private network targets, sends a CORS-compatible loopback preflight response, keeps JavaScript rendering out of public-site bridge requests, and hands complete-domain work to the directly opened local edition.');
+
+  // The complete-domain edition is intentionally more permissive than the
+  // RFC default only when robots.txt cannot be retrieved. Exercise that real
+  // server path with a temporary local site: explicit policies are still
+  // tested in test-robots-policy.mjs.
+  unavailableRobotsFixture = createServer((request, response) => {
+    if (request.url === '/robots.txt') {
+      response.writeHead(503, { 'content-type': 'text/plain' });
+      response.end('Temporary robots service failure');
+      return;
+    }
+    if (request.url === '/sitemap.xml') {
+      response.writeHead(200, { 'content-type': 'application/xml' });
+      response.end(`<?xml version="1.0"?><urlset><url><loc>http://127.0.0.1:${unavailableRobotsFixture.address().port}/from-sitemap</loc></url></urlset>`);
+      return;
+    }
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end('<main><p>This test page has enough English content for the local complete-domain discovery check and links to a second public-style page.</p><a href="/from-link">More information</a></main>');
+  });
+  unavailableRobotsFixture.listen(0, '127.0.0.1');
+  await once(unavailableRobotsFixture, 'listening');
+  const fixturePort = unavailableRobotsFixture.address().port;
+  const permissiveDomain = await fetch(`${base}/api/analyze`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      language: 'en',
+      scope: 'domain',
+      input: `http://127.0.0.1:${fixturePort}/`,
+      estimateOnly: true,
+      maxPages: 'all',
+      minWords: 20,
+      minFragmentWords: 10,
+    }),
+  });
+  const permissiveResult = await permissiveDomain.json();
+  assert.equal(permissiveDomain.status, 200);
+  assert.equal(permissiveResult.domains[0].robotsStatus, 'unreachable_permitted');
+  assert.ok(permissiveResult.summary.candidates >= 2, 'the local crawler must continue through sitemap/internal-link discovery after robots retrieval fails');
+  assert.equal(permissiveResult.summary.eligibleCandidates, permissiveResult.summary.candidates);
+  console.log('PASS: local edition avoids Turnstile, serves shared demos and the shared module, keeps exact pages outside the legacy multi-page deadline, blocks public-web requests to private network targets, sends a CORS-compatible loopback preflight response, keeps JavaScript rendering out of public-site bridge requests, hands complete-domain work to the directly opened local edition, and retains permissive local discovery after an unavailable robots.txt endpoint.');
 } finally {
+  if (unavailableRobotsFixture?.listening) {
+    unavailableRobotsFixture.close();
+    await once(unavailableRobotsFixture, 'close');
+  }
   child.kill();
   await Promise.race([once(child, 'exit'), wait(2_000)]);
   if (stderr) process.stderr.write(stderr);

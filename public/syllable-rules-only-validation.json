@@ -14,7 +14,7 @@
     "rules_only_processing_sha256": "e17223017efd0c09b6267676b06d1a0bcf4a9682ab76d9e4a5831cf07c21a19f",
     "reference_source": "pylabeador 0.9.0 reference syllable counts",
     "core_sha256": "7847cd6fb59107a0d94d373aee0bab8571f9bb23e2018a0f7e3890df3c81e780",
-    "generated_at": "2026-12-17T22:28:47.347Z"
+    "generated_at": "2026-12-17T23:08:46.022Z"
   },
   "en": {
     "language": "en",
@@ -31,6 +31,6 @@
     "rules_only_processing_sha256": "e17223017efd0c09b6267676b06d1a0bcf4a9682ab76d9e4a5831cf07c21a19f",
     "reference_source": "CMU Pronouncing Dictionary, first listed pronunciation",
     "core_sha256": "7847cd6fb59107a0d94d373aee0bab8571f9bb23e2018a0f7e3890df3c81e780",
-    "generated_at": "2026-12-17T22:28:47.348Z"
+    "generated_at": "2026-12-17T23:08:46.024Z"
   }
 }

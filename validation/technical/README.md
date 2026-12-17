@@ -27,8 +27,9 @@ validation of the underlying readability formula.
   file, and the rule that a public-page request cannot trigger local browser
   rendering or a complete-domain analysis.
 - `test-robots-policy.mjs` checks adjacent `User-agent` groups, wildcard and
-  end-anchor rules, Allow/Disallow specificity, `Crawl-delay`, and the
-  conservative handling of 5xx and network failures.
+  end-anchor rules, Allow/Disallow specificity, `Crawl-delay`, the RFC default
+  for 5xx/network failures, and the explicit permissive fallback used only by
+  the local complete-domain edition.
 - `test-export-thresholds.mjs` checks that the English traffic light, summary
   and CSV export share the same Flesch difficulty boundary (60), that the
   Methodology tab uses the exact Flesch category names, and that no retired
@@ -87,9 +88,10 @@ data; it does not automate Microsoft Word. Regenerate the Word measurements in
 Word before rerunning it if the English corpus changes.
 
 The release-specific outcome for the current regeneration is recorded in
-[`v1.1.15-validation-summary.md`](v1.1.15-validation-summary.md). Version
-1.1.15 changes only how a successful candidate estimate is presented in the
-interface; it does not change calculation, extraction, or validation results.
+[`v1.1.16-validation-summary.md`](v1.1.16-validation-summary.md). Version
+1.1.16 changes only local complete-domain discovery and retrieval behavior; it
+does not change calculation, extraction, language handling, or validation
+results.
 
 ## Limits
 

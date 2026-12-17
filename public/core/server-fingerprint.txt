@@ -29,7 +29,7 @@ const execFileAsync = promisify(execFile);
 const analysisJobs = new Map();
 const hostRequestSchedule = new Map();
 const hostCrawlDelays = new Map();
-const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.15 (+https://readabilityradar.com/; local readability analysis)';
+const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.16 (+https://readabilityradar.com/; local readability analysis)';
 // Diagnostic-only switch for release verification and support. Normal users do
 // not need it: curl is used automatically only after Node reports a
 // certificate-trust failure.
@@ -95,6 +95,10 @@ const REMOTE_BRIDGE_ORIGINS = new Set([
   'https://readabilityradar.com',
   'https://www.readabilityradar.com',
 ]);
+// The full-domain feature runs only in the directly opened local edition. It
+// retains the earlier permissive discovery behavior if robots.txt cannot be
+// retrieved, but still honors every explicit rule from a valid policy.
+const LOCAL_PERMISSIVE_ROBOTS_FALLBACK = { permitWhenUnreachable: true };
 const BLOCKED_BRIDGE_PORTS = new Set([22, 25, 53, 110, 143, 2375, 2376, 3306, 3389, 5432, 6379, 8080, 8443]);
 
 const LIMITS = {
@@ -114,10 +118,10 @@ const LIMITS = {
   // An exact page may need one network retrieval plus a local-browser render.
   // It is deliberately independent from the former multi-page deadline.
   exactPageAnalysisBudgetMs: 40000,
-  // Full-domain audits deliberately use one page request at a time. This is
-  // slower, but avoids sending bursts of requests to somebody else's server.
-  maxAnalysisConcurrency: 1,
-  minHostRequestIntervalMs: 750,
+  // The local complete edition retains the original high-coverage behavior.
+  // Explicit Crawl-delay directives still serialize requests for that host.
+  maxAnalysisConcurrency: 8,
+  minHostRequestIntervalMs: 0,
   // Modern home pages can legitimately grow after client-side rendering. The complete document is accepted or rejected; it is never truncated.
   maxHtmlChars: MAX_HTML_CHARS,
 };
@@ -647,7 +651,7 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
     const origin = new URL(url).origin;
     if (!robotsPolicies.has(origin)) {
       const remaining = remainingDiscoveryMs();
-      if (remaining <= 0) return robotsFailurePolicy(new Error('ROBOTS_TIME_LIMIT'));
+      if (remaining <= 0) return robotsFailurePolicy(new Error('ROBOTS_TIME_LIMIT'), LOCAL_PERMISSIVE_ROBOTS_FALLBACK);
       robotsPolicies.set(origin, await fetchRobotsPolicy(origin, remaining, requestPolicy));
     }
     return robotsPolicies.get(origin);
@@ -695,9 +699,9 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
   for (const exactUrl of exactUrls) {
     try { if (scope.includes(new URL(exactUrl))) register(exactUrl, 'required', 0, true); } catch { /* Input validation already ran. */ }
   }
-  // A robots.txt endpoint that is unreachable must temporarily stop the crawl,
-  // including guessed sitemap endpoints.  Continuing with /sitemap.xml would
-  // defeat the conservative policy for 5xx and network failures.
+  // If robots.txt cannot be retrieved, retain the earlier local-only discovery
+  // behavior: try standard sitemap locations and internal links. A valid
+  // robots policy, when available, still controls every matching URL.
   const sitemapResult = robots.isAllowed(start)
     ? await discoverSitemapLinks(start.origin, robots.sitemapUrls, scope, robots, discoveryDeadline, requestPolicy)
     : { links: [], visited: 0, limitReached: false, timeLimitReached: false };
@@ -739,16 +743,9 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
   }
   if (queue.length) partialReasons.add(Date.now() >= discoveryDeadline ? 'crawl_time_limit' : 'crawl_page_limit');
   const discovered = [...candidateMap.values()].slice(0, LIMITS.maxCandidates);
-  // Sitemap-only subdomains are checked against their own policy before they can enter a sample.
+  // Sitemap-only subdomains are checked against their own policy before they
+  // enter a sample. An unavailable policy follows the explicit local fallback.
   for (const candidate of discovered) {
-    if (Date.now() >= discoveryDeadline && !robotsPolicies.has(new URL(candidate.url).origin)) {
-      candidate.eligible = false;
-      candidate.exclusionReason = language === 'en'
-        ? 'Excluded because robots.txt could not be checked within the discovery time limit.'
-        : 'Excluida porque no se pudo comprobar robots.txt dentro del límite de tiempo de exploración.';
-      partialReasons.add('crawl_time_limit');
-      continue;
-    }
     const policy = await policyFor(candidate.url);
     if (!policy.isAllowed(new URL(candidate.url))) {
       candidate.eligible = false;
@@ -1669,7 +1666,7 @@ async function fetchRobotsPolicy(origin, timeoutMs = LIMITS.fetchTimeoutMs, requ
     registerRobotsCrawlDelay(origin, policy.crawlDelayMs);
     return policy;
   } catch (error) {
-    const policy = robotsFailurePolicy(error);
+    const policy = robotsFailurePolicy(error, LOCAL_PERMISSIVE_ROBOTS_FALLBACK);
     registerRobotsCrawlDelay(origin, policy.crawlDelayMs);
     return policy;
   }
