@@ -21,6 +21,10 @@ assert.match(serverSource, /certificateAuthorities\.push\(\.\.\.getCACertificate
 assert.match(serverSource, /windowsRootCertificates\(\)/u, 'the packaged Windows edition must fall back to Windows root certificates when Node cannot expose the full system store');
 assert.match(serverSource, /Cert:\\\\CurrentUser\\\\Root,Cert:\\\\LocalMachine\\\\Root/u, 'the fallback must only read trusted Windows root stores');
 assert.doesNotMatch(serverSource, /rejectUnauthorized\s*:\s*false/u, 'the certificate fallback must never disable TLS verification');
+assert.match(serverSource, /fetchWindowsTrustedText\(/u, 'the Windows edition must have a Schannel fallback for a packaged Node certificate-store failure');
+assert.match(serverSource, /--resolve/u, 'the Windows certificate fallback must pin curl to the address already resolved by Node');
+assert.match(serverSource, /--noproxy/u, 'the Windows certificate fallback must not route a pinned local crawl through a proxy');
+assert.doesNotMatch(serverSource, /--insecure|\s-k(?:['",\s]|$)/u, 'the Windows certificate fallback must never suppress curl certificate checks');
 assert.match(serverSource, /setDefaultCACertificates\(trusted\)/u, 'the merged certificate authorities must become the runtime default');
 assert.match(serverSource, /fetchSystemTrustedText\(/u, 'local crawling must explicitly use the system-trusted HTTPS requester when available');
 assert.match(serverSource, /ca: trustedCertificateAuthorities/u, 'the pinned HTTPS requester must receive the trusted certificate authorities explicitly');

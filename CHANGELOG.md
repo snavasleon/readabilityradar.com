@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.14 — 17 December 2026
+
+### Windows certificate retrieval fallback
+
+- Corrected a remaining v1.1.13 case where the GitHub-built Windows package
+  could still reject a certificate trusted by Windows and consequently pause a
+  domain at `robots.txt` with zero selected pages.
+- When, and only when, Node reports an HTTPS certificate-trust failure during
+  local crawling, the Windows edition now retries through Windows Schannel.
+  The request remains pinned to the address already resolved by the engine,
+  does not follow redirects automatically, and never disables certificate
+  verification.
+- Added checks that the fallback uses curl's Windows trust store, fixed-address
+  resolution, no proxy, and no insecure option.
+
 ## 1.1.13 — 17 December 2026
 
 ### Windows certificate compatibility

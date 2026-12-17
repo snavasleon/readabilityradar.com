@@ -29,7 +29,11 @@ const execFileAsync = promisify(execFile);
 const analysisJobs = new Map();
 const hostRequestSchedule = new Map();
 const hostCrawlDelays = new Map();
-const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.13 (+https://readabilityradar.com/; local readability analysis)';
+const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.14 (+https://readabilityradar.com/; local readability analysis)';
+// Diagnostic-only switch for release verification and support. Normal users do
+// not need it: curl is used automatically only after Node reports a
+// certificate-trust failure.
+const forceWindowsTrustedFetch = process.argv.includes('--force-windows-trusted-fetch');
 
 // The packaged Windows runtime otherwise uses Node's bundled certificate list
 // alone. Keep those roots and add Windows' trusted roots so a public website
@@ -1307,7 +1311,23 @@ async function fetchSystemTrustedText(value, accept, isAllowedContentType, timeo
   let target = await resolveSystemTrustedTarget(value);
   for (let redirects = 0; redirects <= 4; redirects += 1) {
     const remainingMs = Math.max(1, timeoutMs - (Date.now() - startedAt));
-    const response = await requestPinnedPublicTarget(target, accept, remainingMs);
+    let response;
+    if (forceWindowsTrustedFetch && target.url.protocol === 'https:' && process.platform === 'win32') {
+      response = await fetchWindowsTrustedText(target, accept, remainingMs);
+    } else {
+      try {
+        response = await requestPinnedPublicTarget(target, accept, remainingMs);
+      } catch (error) {
+        // Some GitHub-built Windows packages still cannot load a particular
+        // enterprise/public root through Node, even after the in-memory root
+        // store fallback above. Windows' built-in curl uses Schannel and the
+        // same Windows trust store that the browser uses. Use it only for that
+        // specific local certificate-trust failure, with a pinned address and
+        // without redirect following. Curl's certificate-bypass mode is never used.
+        if (!isWindowsCertificateTrustError(error) || target.url.protocol !== 'https:' || process.platform !== 'win32') throw error;
+        response = await fetchWindowsTrustedText(target, accept, remainingMs);
+      }
+    }
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.location;
       if (!location) throw new Error('REDIRECT_WITHOUT_DESTINATION');
@@ -1320,6 +1340,65 @@ async function fetchSystemTrustedText(value, accept, isAllowedContentType, timeo
     return assertSupportedHtmlSize(response.text);
   }
   throw new Error('TOO_MANY_REDIRECTS');
+}
+
+function isWindowsCertificateTrustError(error) {
+  const message = String(error?.message || error || '');
+  return /CERT_|certificate|unable to verify|self[- ]signed|unable to get local issuer/i.test(message);
+}
+
+async function fetchWindowsTrustedText(target, accept, timeoutMs) {
+  const { url, address, family } = target;
+  const hostname = url.hostname.replace(/^\[|\]$/g, '');
+  const port = Number(url.port || 443);
+  const curlHost = family === 6 ? `[${hostname}]` : hostname;
+  const curlAddress = family === 6 ? `[${address}]` : address;
+  const seconds = String(Math.max(1, Math.ceil(timeoutMs / 1000)));
+  let stdout;
+  try {
+    ({ stdout } = await execFileAsync('curl.exe', [
+      '--disable',
+      '--silent',
+      '--show-error',
+      '--http1.1',
+      '--noproxy', '*',
+      '--request', 'GET',
+      '--connect-timeout', seconds,
+      '--max-time', seconds,
+      '--max-redirs', '0',
+      '--resolve', `${curlHost}:${port}:${curlAddress}`,
+      '--header', `User-Agent: ${CRAWLER_USER_AGENT}`,
+      '--header', `Accept: ${accept}`,
+      '--dump-header', '-',
+      '--output', '-',
+      url.href,
+    ], {
+      encoding: 'buffer',
+      windowsHide: true,
+      timeout: Math.max(1_000, timeoutMs + 1_000),
+      maxBuffer: (MAX_HTML_CHARS * 4) + (64 * 1024),
+    }));
+  } catch (error) {
+    throw new Error(error?.stderr?.toString()?.trim() || error?.message || 'WINDOWS_TRUSTED_FETCH_FAILED');
+  }
+  const raw = Buffer.isBuffer(stdout) ? stdout : Buffer.from(stdout);
+  const separator = raw.indexOf(Buffer.from('\r\n\r\n'));
+  if (separator < 0) throw new Error('WINDOWS_TRUSTED_FETCH_INVALID_RESPONSE');
+  const headerText = raw.subarray(0, separator).toString('latin1');
+  const body = raw.subarray(separator + 4);
+  if (body.length > MAX_HTML_CHARS * 4) throw new Error('PAGE_HTML_TOO_LARGE');
+  const [statusLine, ...headerLines] = headerText.split('\r\n');
+  const status = Number(statusLine.match(/^HTTP\/\d(?:\.\d)?\s+(\d{3})\b/i)?.[1] || 0);
+  if (!status) throw new Error('WINDOWS_TRUSTED_FETCH_INVALID_STATUS');
+  const headers = {};
+  for (const line of headerLines) {
+    const marker = line.indexOf(':');
+    if (marker <= 0) continue;
+    const name = line.slice(0, marker).trim().toLowerCase();
+    const value = line.slice(marker + 1).trim();
+    headers[name] = headers[name] ? `${headers[name]}, ${value}` : value;
+  }
+  return { status, headers, text: body.toString('utf8') };
 }
 
 async function fetchPublicBridgeText(value, accept, isAllowedContentType, timeoutMs) {
