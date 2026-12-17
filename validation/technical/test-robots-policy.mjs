@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseRobotsTxt, robotsFailurePolicy } from '../../lib/robots-policy.mjs';
+import { parseLegacyRobotsTxt, parseRobotsTxt, robotsFailurePolicy } from '../../lib/robots-policy.mjs';
 
 const groupedAgents = parseRobotsTxt(`
 User-agent: *
@@ -38,4 +38,23 @@ assert.equal(robotsFailurePolicy(new Error('FETCH_TIMEOUT')).isAllowed(new URL('
 assert.equal(robotsFailurePolicy(new Error('HTTP 503'), { permitWhenUnreachable: true }).isAllowed(new URL('https://example.test/')), true, 'the local high-coverage mode can continue when robots retrieval fails');
 assert.equal(robotsFailurePolicy(new Error('FETCH_TIMEOUT'), { permitWhenUnreachable: true }).status, 'unreachable_permitted');
 
-console.log('PASS: robots groups, wildcard/end-anchor rules, specificity, crawl delay, RFC failure policy, and the explicit local permissive fallback.');
+const legacyBasic = parseLegacyRobotsTxt(`
+User-agent: *
+Disallow: /privado
+Allow: /privado/lectura-publica
+Crawl-delay: 10
+`);
+assert.equal(legacyBasic.isAllowed(new URL('https://example.test/privado')), false, 'the legacy local policy keeps simple path-prefix Disallow rules');
+assert.equal(legacyBasic.isAllowed(new URL('https://example.test/privado/lectura-publica')), true, 'the longer simple Allow prefix wins in the legacy local policy');
+assert.equal(legacyBasic.crawlDelayMs, 0, 'the legacy local policy does not apply Crawl-delay');
+
+const legacyGrouped = parseLegacyRobotsTxt(`
+User-agent: *
+User-agent: bingbot
+Disallow: /privado
+Disallow: /*.pdf$
+`);
+assert.equal(legacyGrouped.isAllowed(new URL('https://example.test/privado')), true, 'the legacy local policy retains the pre-23-November one-agent-per-group behavior');
+assert.equal(legacyGrouped.isAllowed(new URL('https://example.test/informe.pdf')), true, 'the legacy local policy does not interpret wildcard/end-anchor rules');
+
+console.log('PASS: RFC robots parsing, failure policies, and the separately documented pre-23-November legacy local-discovery compatibility policy.');

@@ -100,9 +100,11 @@ For the full technical method, validation material, limitations, and sources, re
 
 The Spanish index-comparison corpus contains 100 controlled, synthetic texts. It is useful for regression checks, but it is **not** a representative sample of real webpages: 98 texts omit accented characters, 60 texts are below the tool's 30-word fragment default, and the reference values are concentrated at the easy and difficult ends of the scale. It must not be presented as validation of the whole webpage workflow. A replacement corpus should use licensed, correctly accented real web content across all difficulty bands and retain exact external INFLESZ measurements.
 
-## Responsible crawling in the Windows edition
+## High-coverage crawling in the Windows edition
 
-The complete-domain crawler follows every applicable `robots.txt` policy it can retrieve, including grouped `User-agent` lines, wildcards, and end anchors. To preserve broad local discovery, it continues with standard sitemap locations and internal links if `robots.txt` is unavailable because of a server error or timeout; this fallback never overrides an explicit rule from a valid policy. It processes up to eight pages in parallel. A declared `Crawl-delay` still takes precedence for that host.
+At the authors' request, the Windows complete-domain edition uses the same broad discovery behaviour shipped through **23 November 2026**. It discovers URLs through standard and declared sitemaps and through internal links, with a technical ceiling of 10,000 candidates. It uses up to eight page requests in parallel and continues when `robots.txt` is unavailable because of a server, network, or timeout error.
+
+For compatibility with that earlier edition, a retrieved `robots.txt` file is interpreted only through simple `Allow` and `Disallow` path prefixes. It does not apply adjacent `User-agent` grouping, wildcard (`*`) or end-anchor (`$`) rules, or `Crawl-delay`. This maximises candidate discovery but is less restrictive than the current RFC 9309-oriented parser retained in the source and technical tests. The local interface records the source of each candidate so a reviewer can see whether it came from a sitemap or an internal link.
 
 This does not make the software a substitute for website-owner permission, legal review, or responsible research practice.
 

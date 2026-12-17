@@ -30,6 +30,8 @@ assert.match(serverSource, /setDefaultCACertificates\(trusted\)/u, 'the merged c
 assert.match(serverSource, /fetchSystemTrustedText\(/u, 'local crawling must explicitly use the system-trusted HTTPS requester when available');
 assert.match(serverSource, /ca: trustedCertificateAuthorities/u, 'the pinned HTTPS requester must receive the trusted certificate authorities explicitly');
 assert.match(serverSource, /options\?\.all[\s\S]*\[\{ address, family \}\]/u, 'the pinned DNS lookup must return the array shape Node requests for automatic family selection');
+assert.match(serverSource, /parseLegacyRobotsTxt/u, 'the local complete-domain engine must use the documented pre-23-November high-coverage compatibility policy');
+assert.match(serverSource, /fetchLegacyRobotsPolicy/u, 'the local complete-domain engine must retrieve the legacy-compatible robots policy');
 assert.match(serverSource, /robotsFailurePolicy\(error, LOCAL_PERMISSIVE_ROBOTS_FALLBACK\)/u, 'the local complete-domain engine must retain its documented permissive robots fallback');
 assert.match(serverSource, /maxAnalysisConcurrency: 8/u, 'the local complete-domain engine must retain high-coverage parallel processing');
 assert.match(serverSource, /minHostRequestIntervalMs: 0/u, 'the local complete-domain engine must not impose an extra interval beyond a declared Crawl-delay');
@@ -70,6 +72,7 @@ const child = spawn(process.execPath, ['server.mjs', '--port', String(port)], {
 let stderr = '';
 child.stderr.on('data', chunk => { stderr += chunk; });
 let unavailableRobotsFixture;
+let legacyRobotsFixture;
 
 try {
   await waitForServer(child, port);
@@ -210,10 +213,10 @@ try {
   assert.equal(frenchResult.pages[0].extraction.detectedPageLanguage, 'fr');
   assert.equal(frenchResult.summary.analyzed, 0);
 
-  // The complete-domain edition is intentionally more permissive than the
-  // RFC default only when robots.txt cannot be retrieved. Exercise that real
-  // server path with a temporary local site: explicit policies are still
-  // tested in test-robots-policy.mjs.
+  // The complete-domain edition retains broad compatibility behaviour when
+  // robots.txt cannot be retrieved. Exercise that real server path with a
+  // temporary local site; detailed parser behaviour is tested below and in
+  // test-robots-policy.mjs.
   unavailableRobotsFixture = createServer((request, response) => {
     if (request.url === '/robots.txt') {
       response.writeHead(503, { 'content-type': 'text/plain' });
@@ -249,11 +252,55 @@ try {
   assert.equal(permissiveResult.domains[0].robotsStatus, 'unreachable_permitted');
   assert.ok(permissiveResult.summary.candidates >= 2, 'the local crawler must continue through sitemap/internal-link discovery after robots retrieval fails');
   assert.equal(permissiveResult.summary.eligibleCandidates, permissiveResult.summary.candidates);
-  console.log('PASS: local edition avoids Turnstile, serves shared demos and the shared module, keeps exact pages outside the legacy multi-page deadline, blocks public-web requests to private network targets, sends a CORS-compatible loopback preflight response, keeps JavaScript rendering out of public-site bridge requests, hands complete-domain work to the directly opened local edition, and retains permissive local discovery after an unavailable robots.txt endpoint.');
+
+  // The user-selected Windows complete-domain edition intentionally retains
+  // the pre-23-November broad discovery semantics for a readable robots.txt:
+  // simple prefix rules apply, while adjacent-agent groups and wildcard/end
+  // anchors do not narrow the candidate set.
+  legacyRobotsFixture = createServer((request, response) => {
+    if (request.url === '/robots.txt') {
+      response.writeHead(200, { 'content-type': 'text/plain' });
+      response.end('User-agent: *\nUser-agent: bingbot\nDisallow: /private\nDisallow: /*.pdf$\nCrawl-delay: 20\n');
+      return;
+    }
+    if (request.url === '/sitemap.xml') {
+      response.writeHead(200, { 'content-type': 'application/xml' });
+      response.end(`<?xml version="1.0"?><urlset><url><loc>http://127.0.0.1:${legacyRobotsFixture.address().port}/private</loc></url><url><loc>http://127.0.0.1:${legacyRobotsFixture.address().port}/report.pdf</loc></url></urlset>`);
+      return;
+    }
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end('<main><p>This test page has enough English content for a legacy high-coverage discovery check and links to pages that modern robots directives would exclude.</p><a href="/private">Private-style link</a><a href="/report.pdf">Report</a></main>');
+  });
+  legacyRobotsFixture.listen(0, '127.0.0.1');
+  await once(legacyRobotsFixture, 'listening');
+  const legacyPort = legacyRobotsFixture.address().port;
+  const legacyDomain = await fetch(`${base}/api/analyze`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      language: 'en',
+      scope: 'domain',
+      input: `http://127.0.0.1:${legacyPort}/`,
+      estimateOnly: true,
+      maxPages: 'all',
+      minWords: 20,
+      minFragmentWords: 10,
+    }),
+  });
+  const legacyResult = await legacyDomain.json();
+  assert.equal(legacyDomain.status, 200);
+  assert.equal(legacyResult.domains[0].robotsStatus, 'legacy_available');
+  assert.ok(legacyResult.summary.candidates >= 3, 'the legacy-compatible local crawler must retain sitemap and internal-link candidates despite grouped/wildcard directives');
+  assert.equal(legacyResult.summary.eligibleCandidates, legacyResult.summary.candidates);
+  console.log('PASS: local edition avoids Turnstile, serves shared demos and the shared module, keeps exact pages outside the legacy multi-page deadline, blocks public-web requests to private network targets, sends a CORS-compatible loopback preflight response, keeps JavaScript rendering out of public-site bridge requests, hands complete-domain work to the directly opened local edition, and retains the documented pre-23-November broad discovery behaviour.');
 } finally {
   if (unavailableRobotsFixture?.listening) {
     unavailableRobotsFixture.close();
     await once(unavailableRobotsFixture, 'close');
+  }
+  if (legacyRobotsFixture?.listening) {
+    legacyRobotsFixture.close();
+    await once(legacyRobotsFixture, 'close');
   }
   child.kill();
   await Promise.race([once(child, 'exit'), wait(2_000)]);

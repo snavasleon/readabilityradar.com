@@ -12,7 +12,7 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { getCACertificates, setDefaultCACertificates } from 'node:tls';
 import { createReadabilityCore, MAX_HTML_CHARS, processingFingerprintMaterial } from './public/core/readability-core.mjs';
-import { parseRobotsTxt, robotsFailurePolicy } from './lib/robots-policy.mjs';
+import { parseLegacyRobotsTxt, robotsFailurePolicy } from './lib/robots-policy.mjs';
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
 const publicDir = join(rootDir, 'public');
@@ -29,7 +29,7 @@ const execFileAsync = promisify(execFile);
 const analysisJobs = new Map();
 const hostRequestSchedule = new Map();
 const hostCrawlDelays = new Map();
-const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.16 (+https://readabilityradar.com/; local readability analysis)';
+const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.17 (+https://readabilityradar.com/; local readability analysis)';
 // Diagnostic-only switch for release verification and support. Normal users do
 // not need it: curl is used automatically only after Node reports a
 // certificate-trust failure.
@@ -96,8 +96,10 @@ const REMOTE_BRIDGE_ORIGINS = new Set([
   'https://www.readabilityradar.com',
 ]);
 // The full-domain feature runs only in the directly opened local edition. It
-// retains the earlier permissive discovery behavior if robots.txt cannot be
-// retrieved, but still honors every explicit rule from a valid policy.
+// uses the pre-23-November high-coverage compatibility policy: simple
+// Allow/Disallow path-prefix rules when a robots.txt file can be read, and a
+// permissive fallback when it cannot. This is intentionally distinct from the
+// stricter RFC-oriented parser retained in lib/ for validation and reuse.
 const LOCAL_PERMISSIVE_ROBOTS_FALLBACK = { permitWhenUnreachable: true };
 const BLOCKED_BRIDGE_PORTS = new Set([22, 25, 53, 110, 143, 2375, 2376, 3306, 3389, 5432, 6379, 8080, 8443]);
 
@@ -624,7 +626,7 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
   const scope = createDomainScope(start, includeRelatedSubdomains);
   const discoveryDeadline = Date.now() + crawlPolicy.timeBudgetMs;
   const remainingDiscoveryMs = () => Math.max(0, discoveryDeadline - Date.now());
-  const robots = await fetchRobotsPolicy(start.origin, remainingDiscoveryMs(), requestPolicy);
+  const robots = await fetchLegacyRobotsPolicy(start.origin, remainingDiscoveryMs(), requestPolicy);
   const robotsPolicies = new Map([[start.origin, robots]]);
   const candidateMap = new Map();
   const visited = new Set();
@@ -652,7 +654,7 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
     if (!robotsPolicies.has(origin)) {
       const remaining = remainingDiscoveryMs();
       if (remaining <= 0) return robotsFailurePolicy(new Error('ROBOTS_TIME_LIMIT'), LOCAL_PERMISSIVE_ROBOTS_FALLBACK);
-      robotsPolicies.set(origin, await fetchRobotsPolicy(origin, remaining, requestPolicy));
+      robotsPolicies.set(origin, await fetchLegacyRobotsPolicy(origin, remaining, requestPolicy));
     }
     return robotsPolicies.get(origin);
   }
@@ -699,9 +701,9 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
   for (const exactUrl of exactUrls) {
     try { if (scope.includes(new URL(exactUrl))) register(exactUrl, 'required', 0, true); } catch { /* Input validation already ran. */ }
   }
-  // If robots.txt cannot be retrieved, retain the earlier local-only discovery
-  // behavior: try standard sitemap locations and internal links. A valid
-  // robots policy, when available, still controls every matching URL.
+  // The legacy local policy tries standard sitemap locations and internal
+  // links whenever robots.txt cannot be retrieved. When it is available, only
+  // its legacy simple path-prefix rules control matching URLs.
   const sitemapResult = robots.isAllowed(start)
     ? await discoverSitemapLinks(start.origin, robots.sitemapUrls, scope, robots, discoveryDeadline, requestPolicy)
     : { links: [], visited: 0, limitReached: false, timeLimitReached: false };
@@ -743,8 +745,8 @@ async function discoverDomain(startUrl, exactUrls, language, includeRelatedSubdo
   }
   if (queue.length) partialReasons.add(Date.now() >= discoveryDeadline ? 'crawl_time_limit' : 'crawl_page_limit');
   const discovered = [...candidateMap.values()].slice(0, LIMITS.maxCandidates);
-  // Sitemap-only subdomains are checked against their own policy before they
-  // enter a sample. An unavailable policy follows the explicit local fallback.
+  // Sitemap-only subdomains are checked against their own legacy policy before
+  // they enter a sample. An unavailable policy follows the local fallback.
   for (const candidate of discovered) {
     const policy = await policyFor(candidate.url);
     if (!policy.isAllowed(new URL(candidate.url))) {
@@ -1659,16 +1661,12 @@ function findExecutableOnPath(names) {
   return '';
 }
 
-async function fetchRobotsPolicy(origin, timeoutMs = LIMITS.fetchTimeoutMs, requestPolicy = {}) {
+async function fetchLegacyRobotsPolicy(origin, timeoutMs = LIMITS.fetchTimeoutMs, requestPolicy = {}) {
   try {
     const text = await fetchText(new URL('/robots.txt', origin).href, 'text/plain,*/*', () => true, timeoutMs, requestPolicy);
-    const policy = parseRobotsTxt(text);
-    registerRobotsCrawlDelay(origin, policy.crawlDelayMs);
-    return policy;
+    return parseLegacyRobotsTxt(text);
   } catch (error) {
-    const policy = robotsFailurePolicy(error, LOCAL_PERMISSIVE_ROBOTS_FALLBACK);
-    registerRobotsCrawlDelay(origin, policy.crawlDelayMs);
-    return policy;
+    return robotsFailurePolicy(error, LOCAL_PERMISSIVE_ROBOTS_FALLBACK);
   }
 }
 

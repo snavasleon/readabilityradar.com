@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.17 — 18 December 2026
+
+### Restored pre-23-November candidate discovery
+
+- The Windows complete-domain edition now matches the broad local discovery
+  policy used through 23 November 2026.
+- A readable `robots.txt` uses the former simple `Allow`/`Disallow`
+  path-prefix interpretation. Adjacent `User-agent` groups, wildcards,
+  end anchors, and `Crawl-delay` do not narrow the candidate set in this
+  compatibility mode.
+- A server, network, or timeout failure while retrieving `robots.txt` continues
+  through standard sitemap locations and internal links.
+- Added regression checks for both the RFC-oriented reusable parser and the
+  legacy-compatible local discovery policy. Calculation rules, text extraction,
+  language handling, and validation corpus results are unchanged.
+
 ## 1.1.16 — 18 December 2026
 
 ### High-coverage complete-domain discovery

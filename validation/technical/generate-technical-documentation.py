@@ -170,7 +170,7 @@ def build(output: Path) -> None:
         ["Shared core", "readability-core.mjs; byte-identical browser asset", "Extraction, tokenization, metrics, identifiers"],
         ["Online analyzer", "public/online-analyzer.js", "One-page or uploaded-HTML browser computation"],
         ["Cloudflare Worker", "cloudflare/src/worker.js", "Static assets, public HTML proxy, Turnstile verification, dictionary endpoint"],
-        ["Local engine", "server.mjs; lib/robots-policy.mjs", "Domain discovery, RFC 9309-oriented robots policy, polite retrieval, queue, local API and static assets; optional rendering only in the directly opened local edition"],
+        ["Local engine", "server.mjs; lib/robots-policy.mjs", "High-coverage domain discovery, legacy-compatible robots policy, queue, local API and static assets; optional rendering only in the directly opened local edition"],
         ["Language resources", "resources/*.json", "Spanish and English syllable dictionaries"],
     ], [3.1 * cm, 5.2 * cm, 7.6 * cm], styles))
     story.append(KeepTogether([
@@ -192,8 +192,8 @@ def build(output: Path) -> None:
         ["Uploaded HTML", "One file, processed in the browser. Scripts are not executed. Maximum size: 6,000,000 characters."],
         ["Local complete domain", "Up to 10,000 candidate pages, up to 50 sitemaps and internal links. All eligible discovered URLs are selected; there is no user-facing quick sample. The public page hands the user to the directly opened local edition before the crawl; optional local browser rendering is available there."],
         ["Local exact URL or HTML", "No inherited 30-second multi-page deadline. Each HTTP retrieval has a 12-second limit; an exact local page receives a separate 40-second analysis window that may include rendering."],
-        ["Local concurrency", "Up to eight page requests run in parallel in the local complete edition. A declared Crawl-delay is still applied for that host. Large complete-domain audits can take minutes or hours."],
-        ["robots.txt", "Adjacent User-agent lines are treated as one group; Allow/Disallow specificity, * and $ patterns are applied. If retrieval fails, the local complete edition continues with standard sitemap locations and internal links. This fallback never overrides an explicit rule from a valid policy."],
+        ["Local concurrency", "Up to eight page requests run in parallel in the local complete edition. Large complete-domain audits can take minutes or hours."],
+        ["robots.txt", "The local complete edition intentionally matches the broad pre-23-November 2026 behaviour: simple Allow/Disallow path prefixes are applied; adjacent User-agent grouping, wildcard/end-anchor rules and Crawl-delay are not applied. If retrieval fails, it continues with standard sitemap locations and internal links."],
     ], [4.4 * cm, 11.5 * cm], styles))
     story.append(paragraph(
         "The public web edition intentionally avoids a paid server and does not crawl whole sites. The locally opened Windows edition supports sitemaps, internal links and optional rendering of JavaScript-only content. The public page uses a user-initiated handoff to open that edition before a complete-domain crawl starts.", styles["Body"]))
@@ -225,7 +225,7 @@ def build(output: Path) -> None:
         ["Edition parity", "Spanish and English corpora, public demo pages, synthetic URL/decimal/hiatus, implied-paragraph, interface-exclusion and mixed-language cases", "Local and browser core must return identical processing results"],
         ["Rules-only syllable diagnostic", f"Spanish: {rules_es['exact_count']}/{rules_es['compared_word_types']} exact; English: {rules_en['exact_count']}/{rules_en['compared_word_types']} exact and {rules_en['frequency_weighted_agreement'] * 100:.1f}% frequency-weighted", "Turns dictionaries off, so it tests fallback rules rather than comparing a dictionary with its own source"],
         ["Punctuation corpus", "20 Spanish and 20 English controlled snippets", "Manual external comparison sheet; external values remain blank until recorded with a named program and version"],
-        ["robots.txt policy", "Groups, wildcard/end-anchor rules, specificity, Crawl-delay, RFC default behavior, and the explicit local fallback", "Applies every valid host policy while retaining broad local discovery when the policy endpoint is unavailable"],
+        ["robots.txt policy", "RFC parser plus separately tested legacy-compatible local policy", "The Windows complete-domain edition uses simple path-prefix rules and continues when retrieval fails; grouped-agent, wildcard/end-anchor and Crawl-delay rules remain documented in the reusable RFC parser but do not constrain legacy-compatible local discovery"],
         ["Local handoff security", "Local server integration check", "Confirms no static Turnstile in the local page, a compatible user-initiated loopback preflight, direct-local handoff for complete domains, and rejection of public-web access to private destinations"],
     ], [4.2 * cm, 6.2 * cm, 5.5 * cm], styles))
     story.append(paragraph(
