@@ -86,8 +86,10 @@ The English summary script relies on the checked-in Microsoft Word comparison
 data; it does not automate Microsoft Word. Regenerate the Word measurements in
 Word before rerunning it if the English corpus changes.
 
-The release-specific outcome for this regeneration is recorded in
-[`v1.1.14-validation-summary.md`](v1.1.14-validation-summary.md).
+The release-specific outcome for the current regeneration is recorded in
+[`v1.1.15-validation-summary.md`](v1.1.15-validation-summary.md). Version
+1.1.15 changes only how a successful candidate estimate is presented in the
+interface; it does not change calculation, extraction, or validation results.
 
 ## Limits
 

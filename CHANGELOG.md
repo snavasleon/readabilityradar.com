@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.15 — 17 December 2026
+
+### Clear candidate estimates
+
+- Estimating a complete domain now opens the candidate-list view directly and
+  states the numbers discovered, eligible, and selected. It no longer presents
+  a successful estimate as “0 pages analyzed,” which is technically true but
+  misleading before the visitor chooses **Analyze now**.
+- Added an automated interface regression check for this estimate-only flow.
+
 ## 1.1.14 — 17 December 2026
 
 ### Windows certificate retrieval fallback

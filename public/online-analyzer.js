@@ -1,7 +1,7 @@
 // Browser-side runner for one public web page or an uploaded HTML file.
 // The browser module is byte-identical to the canonical .mjs shared core. It
 // has a .js extension so the packaged Windows edition can serve it reliably.
-import { createReadabilityCore, MAX_HTML_CHARS } from './core/readability-core.browser.js?v=release-1.1.14';
+import { createReadabilityCore, MAX_HTML_CHARS } from './core/readability-core.browser.js?v=release-1.1.15';
 
 const MAX_PAGES = 1;
 const MAX_CANDIDATES = 1;

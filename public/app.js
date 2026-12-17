@@ -1,5 +1,5 @@
-import { analyzeOnline } from './online-analyzer.js?v=release-1.1.14';
-import { processingFingerprintMaterial } from './core/readability-core.browser.js?v=release-1.1.14';
+import { analyzeOnline } from './online-analyzer.js?v=release-1.1.15';
+import { processingFingerprintMaterial } from './core/readability-core.browser.js?v=release-1.1.15';
 
 const STRINGS = {
   es: {
@@ -1047,15 +1047,22 @@ async function runAnalysis(estimateOnly) {
         ),
       };
     }
-    activeTab = 'panel';
-    [...tabs.querySelectorAll('.tab')].forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === 'panel'));
+    // An estimate deliberately analyzes no page. Put its useful outcome—the
+    // candidate list—in front of the visitor instead of showing the ordinary
+    // zero-analysis dashboard, which reads like a failed run.
+    activeTab = payload.estimateOnly ? 'sampling' : 'panel';
+    [...tabs.querySelectorAll('.tab')].forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === activeTab));
     tabs.classList.remove('hidden');
     renderResult();
     const completedStatus = document.querySelector('#appStatus');
     if (completedStatus) {
-      completedStatus.textContent = language === 'es'
-        ? `Análisis completado: ${payload.summary.analyzed} páginas analizadas y ${payload.summary.totalFragmentsDetected ?? payload.fragments?.length ?? 0} fragmentos elegibles.`
-        : `Analysis complete: ${payload.summary.analyzed} pages analyzed and ${payload.summary.totalFragmentsDetected ?? payload.fragments?.length ?? 0} eligible fragments.`;
+      completedStatus.textContent = payload.estimateOnly
+        ? (language === 'es'
+          ? `Estimación preparada: ${payload.summary.candidates} URL descubiertas, ${payload.summary.eligibleCandidates ?? payload.summary.candidates} elegibles y ${payload.summary.selected} seleccionadas. Revisa la lista y pulsa “Analizar ahora” para calcular los resultados.`
+          : `Estimate prepared: ${payload.summary.candidates} URLs discovered, ${payload.summary.eligibleCandidates ?? payload.summary.candidates} eligible, and ${payload.summary.selected} selected. Review the list and choose “Analyze now” to calculate results.`)
+        : (language === 'es'
+          ? `Análisis completado: ${payload.summary.analyzed} páginas analizadas y ${payload.summary.totalFragmentsDetected ?? payload.fragments?.length ?? 0} fragmentos elegibles.`
+          : `Analysis complete: ${payload.summary.analyzed} pages analyzed and ${payload.summary.totalFragmentsDetected ?? payload.fragments?.length ?? 0} eligible fragments.`);
     }
   } catch (error) {
     const rawMessage = error instanceof Error ? error.message : String(error);

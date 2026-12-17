@@ -1,6 +1,6 @@
 {
   "name": "web-readability-radar",
-  "version": "1.1.14",
+  "version": "1.1.15",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,8 @@
     "test:bridge-security": "node validation/technical/test-local-bridge-security.mjs",
     "test:robots": "node validation/technical/test-robots-policy.mjs",
     "test:exports": "node validation/technical/test-export-thresholds.mjs",
-    "test": "npm run test:processing && npm run test:rules-only-syllables && npm run test:edition-parity && npm run test:robots && npm run test:exports && npm run test:bridge-security"
+    "test:estimate-ui": "node validation/technical/test-estimate-ui.mjs",
+    "test": "npm run test:processing && npm run test:rules-only-syllables && npm run test:edition-parity && npm run test:robots && npm run test:exports && npm run test:bridge-security && npm run test:estimate-ui"
   },
   "bin": "server.mjs",
   "engines": {
