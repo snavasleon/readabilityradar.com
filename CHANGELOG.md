@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.18 — 18 December 2026
+
+### Context-neutral numeric handling
+
+- Purely numeric tokens and standalone symbols are now excluded from word and
+  syllable totals in Spanish and English. Their spoken form depends on context:
+  a number can be a date, range, fraction, legal reference, code, monetary
+  amount, or unit.
+- Letter-based text remains in scope. This avoids treating every figure as a
+  one-syllable word, which could systematically make legal, statistical, and
+  date-heavy content appear easier than its text warrants.
+- Added regression checks for numeric-only input, dates/ranges, percentages,
+  decimal values, currency symbols, and text containing figures. Existing
+  100-text Spanish and English validation-corpus scores are unchanged.
+
 ## 1.1.17 — 18 December 2026
 
 ### Restored pre-23-November candidate discovery

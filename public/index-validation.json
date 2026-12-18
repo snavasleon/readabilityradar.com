@@ -6,10 +6,10 @@
   "proofing_language": "English (United States)",
   "language_id": 1033,
   "metric": "Flesch Reading Ease",
-  "generated_at": "2026-12-17T23:41:55.740285+00:00",
-  "radar_server_sha256": "87330cfb5b9f18fa0dedbef62c96381360562c1054a40c3f5ff3b32e3ec393e4",
-  "core_sha256": "7847cd6fb59107a0d94d373aee0bab8571f9bb23e2018a0f7e3890df3c81e780",
-  "processing_sha256": "6bb2ab864f354bcc4d38a752038a4b2d3578ce07a6b1000e0eb2519bc73541c9",
+  "generated_at": "2026-12-18T22:32:57.106367+00:00",
+  "radar_server_sha256": "743e60571ca072645a5a3146526d586b743e89eb6afb9e1988ba39e90ba18e34",
+  "core_sha256": "f6bc47c6f39f731eba9569cc3ce486e4a4ecde0e4f9d2e4d09fd0e82f1c5a1e2",
+  "processing_sha256": "29f4dfe4ac34f5976bd17b9654b29ddb97b034ffcfe381dc5f2e42d19075f045",
   "corpus_sha256": "ccc16e912bf20166a550917addbe9a1870383d4e8cdc9eb04c13e7f294187723",
   "groups": [
     {
@@ -173,9 +173,9 @@
       }
     ],
     "external_unavailable": [],
-    "generated_at": "2026-12-17T23:41:54.150Z",
-    "radar_server_sha256": "87330cfb5b9f18fa0dedbef62c96381360562c1054a40c3f5ff3b32e3ec393e4",
-    "core_sha256": "7847cd6fb59107a0d94d373aee0bab8571f9bb23e2018a0f7e3890df3c81e780",
-    "processing_sha256": "c7ab39f597b11d36a0795fe298ad5e2cd3491f0d6fd45845842e962ecbfba3a0"
+    "generated_at": "2026-12-18T22:32:46.475Z",
+    "radar_server_sha256": "743e60571ca072645a5a3146526d586b743e89eb6afb9e1988ba39e90ba18e34",
+    "core_sha256": "f6bc47c6f39f731eba9569cc3ce486e4a4ecde0e4f9d2e4d09fd0e82f1c5a1e2",
+    "processing_sha256": "c9a07dcc45e0f823ccb0961f0288400fcd2c9b0c8e2e7abc3acc2ceb89abc02f"
   }
 }

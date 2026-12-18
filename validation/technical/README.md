@@ -8,7 +8,7 @@ validation of the underlying readability formula.
 
 - `test-processing.mjs` checks documented Spanish tokenisation, sentence and
   syllable conventions, English sentence boundaries and contextual
-  abbreviations, category boundaries, HTML-implied paragraph closures, common
+  abbreviations, numeric/symbol exclusion, category boundaries, HTML-implied paragraph closures, common
   consent/menu exclusions, mixed-language and unsupported-language safeguards,
   short unconfirmed interface microcopy, and the HTML size boundary.
 - `syllable-rules-only.mjs` repeats the word-list syllable comparison with both
@@ -90,15 +90,15 @@ data; it does not automate Microsoft Word. Regenerate the Word measurements in
 Word before rerunning it if the English corpus changes.
 
 The release-specific outcome for the current regeneration is recorded in
-[`v1.1.17-validation-summary.md`](v1.1.17-validation-summary.md). Version
-1.1.17 changes only local complete-domain discovery and retrieval behavior; it
-does not change calculation, extraction, language handling, or validation
-results.
+[`v1.1.18-validation-summary.md`](v1.1.18-validation-summary.md). Version
+1.1.18 changes the documented tokenisation convention for pure figures and
+standalone symbols; both checked-in 100-text score corpora are regenerated and
+their results compared before release.
 
 ## Limits
 
 The tokenisation conventions for opening punctuation, time expressions with a
-colon, URLs, decimal values and documented common abbreviations are explicit
+colon, URLs, decimal values, pure numeric tokens, standalone symbols and documented common abbreviations are explicit
 implementation decisions. Changing them requires an author decision and a
 fresh validation run before new evidence can be attributed to the project.
 

@@ -1,5 +1,14 @@
 # Known boundary limitations
 
+## Figures and standalone symbols
+
+Purely numeric tokens and standalone symbols are excluded from the word and
+syllable totals in both languages. A number may be a date, range, fraction,
+law/article reference, code, amount, or unit; automatic verbalisation would
+introduce arbitrary choices. Text containing letters remains available for
+scoring. This is a reproducible convention, not a claim that figures have no
+meaning for readers.
+
 ## Shared punctuation rule
 
 The Spanish and English segmenters use the same explicit separators: a period,

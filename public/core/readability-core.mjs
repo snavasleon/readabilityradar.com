@@ -259,11 +259,16 @@ export function createReadabilityCore({
   }
 
   function spanishTokens(text) {
-    const tokens = String(text).normalize('NFC').toLowerCase().match(/\b(?:v\.g|p\.ej)(?=\.|\s|$)|\p{L}+(?:[-'\u2010\u2011]\p{L}+)*|\p{N}+(?:[.,]\p{N}+)*|[\p{Sc}\p{Sm}%@#&\u2030\u00a7\u00a9\u00ae]/gu) ?? [];
+    // Pure figures and standalone symbols are deliberately not words. Their
+    // spoken form depends on context (dates, laws, fractions, money, units),
+    // so assigning each one a one-syllable fallback would systematically make
+    // numerical text appear easier. Letter-based text remains available for
+    // scoring, including the letter sequences in mixed expressions.
+    const tokens = String(text).normalize('NFC').toLowerCase().match(/\b(?:v\.g|p\.ej)(?=\.|\s|$)|\p{L}+(?:[-'\u2010\u2011]\p{L}+)*/gu) ?? [];
     const abbreviations = new Set(['sr', 'sra', 'srta', 'dr', 'dra', 'av', 'avda', 'etc', 'fig', 'vg', 'v', 'g', 'pta', 'ptas', 'p', 'pag', 'pág', 'pags', 'págs', 'ud', 'uds', 'd', 'dña', 'prof', 'profa', 'núm', 'num']);
     return tokens.map(token => ({
       text: token,
-      syllables: !/\p{L}/u.test(token) || abbreviations.has(token) || ['v.g', 'p.ej'].includes(token)
+      syllables: abbreviations.has(token) || ['v.g', 'p.ej'].includes(token)
         ? 1
         : countSpanishSyllables(token.replace(/[\u2010\u2011]/g, '-')),
     }));
@@ -286,7 +291,10 @@ export function createReadabilityCore({
   }
 
   function englishTokens(text) {
-    return String(text).match(/(?:[A-Za-z](?:\.[A-Za-z])+(?:\.)?|[A-Za-z]+(?:['’\-][A-Za-z]+)*|\d+(?:[.,]\d+)*)/g) ?? [];
+    // As in Spanish, exclude pure figures and standalone symbols. A numeric
+    // value is not verbalised because dates, ranges, codes and amounts have no
+    // single defensible spoken form for a reproducible readability score.
+    return String(text).match(/(?:[A-Za-z](?:\.[A-Za-z])+(?:\.)?|[A-Za-z]+(?:['’\-][A-Za-z]+)*)/g) ?? [];
   }
 
   function englishAbbreviationContext(text, index) {

@@ -13,13 +13,15 @@ const cases=[
  ['trailing_spaces','La casa.   \n',1,2,3],
  ['empty',' ;:?!\u2014 ',0,0,0],
  ['unfinished_tail','La casa. La sala',2,4,6],
- ['symbols','% € $ @ + £ ≠ ≥',1,8,8],
- ['numbers','12 300 45',1,3,3],
+ ['symbols_excluded','% € $ @ + £ ≠ ≥',0,0,0],
+ ['numbers_excluded','12 300 45',0,0,0],
+ ['numeric_date_excluded','El curso 1993/94 terminó en 2000.',1,4,7],
+ ['numeric_and_currency_excluded','El 20% cuesta 3,50 €.',1,2,3],
  ['known_abbreviations','Sra Dr Av etc fig vg pta',1,7,7],
  ['honorific_abbreviation','El Dr. García llega hoy.',1,5,8],
  ['inline_abbreviation','Se incluyen libros, revistas, etc. para la biblioteca.',1,8,17],
  ['opening_question','Si tienes dudas, ¿puedes llamar…?',1,5,9],
- ['time_expression','a las 10:30 y cierra a las 14:00',1,10,11],
+ ['time_expression','a las 10:30 y cierra a las 14:00',1,6,7],
  ['compound','teórico-práctico',1,1,7],
  ['hiatus','día país idea realidad',1,4,11],
  ['diphthongs','tierra ciudad',1,2,4],
@@ -63,6 +65,7 @@ const englishSentenceCases=[
  ['ratio_colon_preserved','The ratio was 3:1 in favour.',1],
 ];
 for(const [id,text,sentences] of englishSentenceCases)assert.equal(core.textStats(text,'en').sentences,sentences,id);
+assert.deepEqual(core.textStats('The 2025 report costs 20%.','en'),{words:3,sentences:1,syllables:4},'English pure numeric tokens and standalone symbols are excluded');
 const entityEncodedQuote='&ldquo;It helps clinicians to have that incredibly difficult conversation, because it&rsquo;s so easy to get it wrong. But getting it right changes lives as it has changed mine. That&rsquo;s what this training does,&rdquo; Hyde explains.';
 const decodedQuote='“It helps clinicians to have that incredibly difficult conversation, because it’s so easy to get it wrong. But getting it right changes lives as it has changed mine. That’s what this training does,” Hyde explains.';
 assert.equal(core.decodeEntities(entityEncodedQuote),decodedQuote,'typographic quotation entities decode before scoring');
@@ -157,5 +160,5 @@ assert.equal(core.assertSupportedHtmlSize('a'.repeat(6000000)).length,6000000);
 assert.throws(()=>core.assertSupportedHtmlSize('a'.repeat(6000001)),/PAGE_HTML_TOO_LARGE/);
 const headers=Object.keys(results[0]);const csv=[headers,...results.map(r=>headers.map(h=>r[h]))].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
 await fs.writeFile(new URL('processing-tests.csv',import.meta.url),'\uFEFF'+csv);
-await fs.writeFile(new URL('test-summary.json',import.meta.url),JSON.stringify({server_sha256:sha256,core_sha256:coreSha256,processing_sha256:processingSha256.es,processing_cases:results.length,english_sentence_cases:englishSentenceCases.length,classification_boundaries:9,entity_decoding:'passed: typographic quotation marks, apostrophes, Latin characters, spacing, punctuation and valid numeric HTML character references decode before language and readability processing; unknown or invalid references are preserved',paragraph_integrity:'passed: complete semantic paragraphs, including HTML implied paragraph closures; no sentence-based split or container fallback; repeated paragraphs preserved',content_boundaries:'passed: navigation, footer, hidden content and common consent/menu containers excluded; a header paragraph is retained because it can contain page-hero prose; pages above the 6,000,000-character technical limit fail rather than truncate',language_handling:'passed: only Spanish and English are scored; French, Portuguese, Catalan and Galician are explicit close-language safeguards rather than an exhaustive exclusion list; all other unsupported or unconfirmed text is excluded from the score and fragment list, while isolated unconfirmed UI microcopy of fewer than four words does not create a fragment or invalidate a clearly supported page; a Spanish-English mixed page is scored only when the selected language accounts for at least 80% of paragraph text'},null,2));
+await fs.writeFile(new URL('test-summary.json',import.meta.url),JSON.stringify({server_sha256:sha256,core_sha256:coreSha256,processing_sha256:processingSha256.es,processing_cases:results.length,english_sentence_cases:englishSentenceCases.length,classification_boundaries:9,entity_decoding:'passed: typographic quotation marks, apostrophes, Latin characters, spacing, punctuation and valid numeric HTML character references decode before language and readability processing; unknown or invalid references are preserved',numeric_handling:'passed: pure numeric tokens and standalone symbols are excluded from word and syllable counts in Spanish and English; text containing letters remains in the textual count',paragraph_integrity:'passed: complete semantic paragraphs, including HTML implied paragraph closures; no sentence-based split or container fallback; repeated paragraphs preserved',content_boundaries:'passed: navigation, footer, hidden content and common consent/menu containers excluded; a header paragraph is retained because it can contain page-hero prose; pages above the 6,000,000-character technical limit fail rather than truncate',language_handling:'passed: only Spanish and English are scored; French, Portuguese, Catalan and Galician are explicit close-language safeguards rather than an exhaustive exclusion list; all other unsupported or unconfirmed text is excluded from the score and fragment list, while isolated unconfirmed UI microcopy of fewer than four words does not create a fragment or invalidate a clearly supported page; a Spanish-English mixed page is scored only when the selected language accounts for at least 80% of paragraph text'},null,2));
 console.log(`PASS: ${results.length} documented/convention cases; ${englishSentenceCases.length} English sentence cases; entity decoding, 9 category boundaries, semantic paragraphs, content exclusions and language safeguards including Portuguese, Catalan and Galician; non-truncation boundary.`);

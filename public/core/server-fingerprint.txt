@@ -29,7 +29,7 @@ const execFileAsync = promisify(execFile);
 const analysisJobs = new Map();
 const hostRequestSchedule = new Map();
 const hostCrawlDelays = new Map();
-const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.17 (+https://readabilityradar.com/; local readability analysis)';
+const CRAWLER_USER_AGENT = 'WebReadabilityRadar/1.1.18 (+https://readabilityradar.com/; local readability analysis)';
 // Diagnostic-only switch for release verification and support. Normal users do
 // not need it: curl is used automatically only after Node reports a
 // certificate-trust failure.

@@ -1,11 +1,12 @@
 {
-  "server_sha256": "87330cfb5b9f18fa0dedbef62c96381360562c1054a40c3f5ff3b32e3ec393e4",
-  "core_sha256": "7847cd6fb59107a0d94d373aee0bab8571f9bb23e2018a0f7e3890df3c81e780",
-  "processing_sha256": "c7ab39f597b11d36a0795fe298ad5e2cd3491f0d6fd45845842e962ecbfba3a0",
-  "processing_cases": 21,
+  "server_sha256": "743e60571ca072645a5a3146526d586b743e89eb6afb9e1988ba39e90ba18e34",
+  "core_sha256": "f6bc47c6f39f731eba9569cc3ce486e4a4ecde0e4f9d2e4d09fd0e82f1c5a1e2",
+  "processing_sha256": "c9a07dcc45e0f823ccb0961f0288400fcd2c9b0c8e2e7abc3acc2ceb89abc02f",
+  "processing_cases": 23,
   "english_sentence_cases": 25,
   "classification_boundaries": 9,
   "entity_decoding": "passed: typographic quotation marks, apostrophes, Latin characters, spacing, punctuation and valid numeric HTML character references decode before language and readability processing; unknown or invalid references are preserved",
+  "numeric_handling": "passed: pure numeric tokens and standalone symbols are excluded from word and syllable counts in Spanish and English; text containing letters remains in the textual count",
   "paragraph_integrity": "passed: complete semantic paragraphs, including HTML implied paragraph closures; no sentence-based split or container fallback; repeated paragraphs preserved",
   "content_boundaries": "passed: navigation, footer, hidden content and common consent/menu containers excluded; a header paragraph is retained because it can contain page-hero prose; pages above the 6,000,000-character technical limit fail rather than truncate",
   "language_handling": "passed: only Spanish and English are scored; French, Portuguese, Catalan and Galician are explicit close-language safeguards rather than an exhaustive exclusion list; all other unsupported or unconfirmed text is excluded from the score and fragment list, while isolated unconfirmed UI microcopy of fewer than four words does not create a fragment or invalidate a clearly supported page; a Spanish-English mixed page is scored only when the selected language accounts for at least 80% of paragraph text"

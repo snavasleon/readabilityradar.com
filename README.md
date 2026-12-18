@@ -81,6 +81,7 @@ Both editions use the same browser-safe calculation core for HTML extraction, la
 The extractor:
 
 - decodes typographic quotation marks, apostrophes, Latin characters, spaces, punctuation, and valid numeric HTML character references before language and readability calculations;
+- excludes purely numeric tokens and standalone symbols from word and syllable totals, because their spoken form depends on context; textual content containing letters remains in scope;
 - respects paragraph closures browsers infer from malformed HTML;
 - removes navigation, footers, hidden regions, and common cookie/menu containers before scoring;
 - keeps recognised languages separate, excludes unconfirmed text from scoring, and ignores isolated microcopy of fewer than four words when deciding the page language;
